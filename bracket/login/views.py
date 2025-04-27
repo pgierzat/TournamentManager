@@ -65,7 +65,7 @@ def register_view(request):
                 player=player,
             )
 
-            login(request, user)
+            login(request, user, backend='login.backends.EmailBackend')
             messages.success(request, "Registration successful!")
             return redirect("/")
 
