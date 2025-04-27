@@ -4169,7 +4169,7 @@ textarea.form-control-lg {
   --bs-card-spacer-y: 1rem;
   --bs-card-spacer-x: 1rem;
   --bs-card-title-spacer-y: 0.5rem;
-  --bs-card-border-width: 1px;
+  /* --bs-card-border-width: 1px; */
   --bs-card-border-color: var(--bs-border-color-translucent);
   --bs-card-border-radius: 0.375rem;
   --bs-card-box-shadow: ;
@@ -4221,6 +4221,33 @@ textarea.form-control-lg {
   flex: 1 1 auto;
   padding: var(--bs-card-spacer-y) var(--bs-card-spacer-x);
   color: var(--bs-card-color);
+}
+
+.card-home-page {
+  background-size: cover; /* Obrazek dopasuje się, nie rozciągnie brzydko */
+  background-position: center; /* Wyśrodkowanie obrazka */
+  background-repeat: no-repeat; /* Bez powtarzania */
+  height: 40vh;
+  border-radius: var(--bs-border-radius-lg);
+  transition: transform .3s ease-in-out;
+}
+.card-home-page:hover {
+  cursor: pointer;
+  size: 105%;
+  transform: scale(1.02);
+}
+
+.card-tournaments {
+  background-image: url('../img/tournaments_card.png');
+}
+.card-teams {
+  background-image: url('../img/teams_card.png');
+}
+.card-players {
+  background-image: url('../img/players_card.png');
+}
+.card-my-profile {
+  background-image: url('../img/my_profile_card.png');
 }
 
 .card-title {
