@@ -1,20 +1,22 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
+from django.contrib.auth.models import User
+from core.models import Player, Account
 
 
 def login_view(request):
     if request.method == "POST":
-        username = request.POST.get("inputEmail")
+        email_or_username = request.POST.get("inputEmail")
         password = request.POST.get("inputPassword")
 
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(request, username=email_or_username, password=password)
 
         if user is not None:
             login(request, user)
             return redirect("/")
         else:
-            messages.error(request, "Invalid username or password")
+            messages.error(request, "Invalid email/username or password")
 
     return render(request, "login/login.html")
 
@@ -22,3 +24,52 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect("login:login")
+
+
+def register_view(request):
+    if request.method == "POST":
+        username = request.POST.get("inputUsername")
+        email = request.POST.get("inputEmail")
+        password = request.POST.get("inputPassword")
+        confirm_password = request.POST.get("inputPasswordConfirm")
+        first_name = request.POST.get("inputFirstName")
+        last_name = request.POST.get("inputLastName")
+        birth_date = request.POST.get("inputBirthDate")
+
+        if password != confirm_password:
+            messages.error(request, "Passwords do not match")
+            return render(request, "login/register.html")
+
+        if User.objects.filter(username=username).exists():
+            messages.error(request, "Username already exists")
+            return render(request, "login/register.html")
+
+        if User.objects.filter(email=email).exists():
+            messages.error(request, "Email already exists")
+            return render(request, "login/register.html")
+
+        try:
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+            )
+
+            player = Player.objects.create(nick=first_name + " " + last_name)
+
+            account = Account.objects.create(
+                user=user,
+                first_name=first_name,
+                last_name=last_name,
+                birth_date=birth_date,
+                player=player,
+            )
+
+            login(request, user)
+            messages.success(request, "Registration successful!")
+            return redirect("/")
+
+        except Exception as e:
+            messages.error(request, f"An error occurred: {str(e)}")
+
+    return render(request, "login/register.html")
