@@ -6,7 +6,7 @@ from core.models import Player, Account
 
 
 def index(request):
-    return render(request, "index.html")
+    return render(request, "core/index.html")
 
 
 def login_view(request):
@@ -77,3 +77,6 @@ def register_view(request):
             messages.error(request, f"An error occurred: {str(e)}")
 
     return render(request, "core/register.html")
+
+def tournaments_view(request):
+    return render(request, "core/tournaments.html")
