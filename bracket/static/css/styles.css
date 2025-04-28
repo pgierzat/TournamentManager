@@ -4236,10 +4236,10 @@ textarea.form-control-lg {
   transition: transform .3s ease-in-out;
 }
 .card-home-page {
-  height: 40vh;
+  height: 35vh;
 } 
 .card-3-tile-dashboard {
-  height: 80vh;
+  height: 70vh;
 }
 .card-home-page:hover, .card-3-tile-dashboard:hover {
   cursor: pointer;
