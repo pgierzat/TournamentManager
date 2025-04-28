@@ -80,3 +80,6 @@ def register_view(request):
 
 def tournaments_view(request):
     return render(request, "core/tournaments.html")
+
+def teams_view(request):
+    return render(request, "core/teams.html")
