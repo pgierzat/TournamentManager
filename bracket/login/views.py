@@ -53,19 +53,19 @@ def register_view(request):
                 username=username,
                 email=email,
                 password=password,
+                first_name=first_name,
+                last_name=last_name,
             )
 
-            player = Player.objects.create(nick=first_name + " " + last_name)
+            player = Player.objects.create(nick=username)
 
             account = Account.objects.create(
                 user=user,
-                first_name=first_name,
-                last_name=last_name,
                 birth_date=birth_date,
                 player=player,
             )
 
-            login(request, user, backend='login.backends.EmailBackend')
+            login(request, user, backend="login.backends.EmailBackend")
             messages.success(request, "Registration successful!")
             return redirect("/")
 
