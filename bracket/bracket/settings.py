@@ -39,7 +39,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "core",
-    "login",
 ]
 
 MIDDLEWARE = [
@@ -104,8 +103,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 AUTHENTICATION_BACKENDS = [
-    'login.backends.EmailBackend',
-    'django.contrib.auth.backends.ModelBackend',
+    "core.backends.EmailBackend",
+    "django.contrib.auth.backends.ModelBackend",
 ]
 
 # Internationalization

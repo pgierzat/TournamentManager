@@ -41,17 +41,17 @@
                     <li>
                         <hr class="dropdown-divider" />
                     </li>
-                    <li><a class="dropdown-item" href="{% url 'login:logout' %}">Logout</a></li>
+                    <li><a class="dropdown-item" href="{% url 'core:logout' %}">Logout</a></li>
                 </ul>
             </li>
             {% else %}
             <li class="nav-item">
-                <a class="nav-link" href="{% url 'login:login' %}">
+                <a class="nav-link" href="{% url 'core:login' %}">
                     <i class="fas fa-sign-in-alt fa-fw"></i> Login
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="{% url 'login:register' %}">
+                <a class="nav-link" href="{% url 'core:register' %}">
                     <i class="fas fa-user-plus fa-fw"></i> Register
                 </a>
             </li>
@@ -100,8 +100,8 @@
                                 <div class="collapse" id="pagesCollapseAuth" aria-labelledby="headingOne"
                                     data-bs-parent="#sidenavAccordionPages">
                                     <nav class="sb-sidenav-menu-nested nav">
-                                        <a class="nav-link" href="{% url 'login:login' %}">Login</a>
-                                        <a class="nav-link" href="{% url 'login:register' %}">Register</a>
+                                        <a class="nav-link" href="{% url 'core:login' %}">Login</a>
+                                        <a class="nav-link" href="{% url 'core:register' %}">Register</a>
                                         <a class="nav-link" href="password.html">Forgot Password</a>
                                     </nav>
                                 </div>
