@@ -4223,31 +4223,31 @@ textarea.form-control-lg {
   color: var(--bs-card-color);
 }
 
-.card-home-page {
-  background-size: cover; /* Obrazek dopasuje się, nie rozciągnie brzydko */
-  background-position: center; /* Wyśrodkowanie obrazka */
-  background-repeat: no-repeat; /* Bez powtarzania */
-  height: 40vh;
+.card-home-page, .card-3-tile-dashboard {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   border-radius: var(--bs-border-radius-lg);
   transition: transform .3s ease-in-out;
 }
-.card-home-page:hover {
+.card-home-page {
+  height: 40vh;
+} 
+.card-3-tile-dashboard {
+  height: 80vh;
+}
+.card-home-page:hover, .card-3-tile-dashboard:hover {
   cursor: pointer;
-  size: 105%;
   transform: scale(1.02);
-}
+} 
 
-.card-tournaments {
-  background-image: url('../img/tournaments_card.png');
-}
-.card-teams {
-  background-image: url('../img/teams_card.png');
-}
-.card-players {
-  background-image: url('../img/players_card.png');
-}
-.card-my-profile {
-  background-image: url('../img/my_profile_card.png');
+/* .card-3-tile-dashboard {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  height: 40vh;
+  border-radius: var(--bs-border-radius-lg);
+  transition: transform .3s ease-in-out;
 }
 
 .card-title {
