@@ -96,13 +96,17 @@
                                 <a class="nav-link" href="#">Manage</a>
                             </nav>
                         </div>
-                        <a class="nav-link" href="index.html">
+                        <a class="nav-link" href="{% url 'core:players' %}">
                             <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
                             Players
                         </a>
-                        <a class="nav-link" href="index.html">
+                        <a class="nav-link" href="{% url 'core:profile' %}">
                             <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
                             My profile
+                        </a>
+                        <a class="nav-link" href="{% url 'core:friends' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                            Friends
                         </a>
                         {% else %}
                         <a class="nav-link" href="{% url 'core:login' %}">

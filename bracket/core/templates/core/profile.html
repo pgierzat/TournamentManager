@@ -1,0 +1,375 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="" />
+    <meta name="author" content="" />`
+    <title>Dashboard - SB Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+</head>
+
+<body class="sb-nav-fixed">
+    <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
+        <!-- Navbar Brand-->
+        <a class="navbar-brand ps-3" href="{% url 'core:index' %}">Bracket</a>
+        <!-- Sidebar Toggle-->
+        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0" id="sidebarToggle" href="#!"><i
+                class="fas fa-bars"></i></button>
+        <!-- Navbar Search-->
+        <!-- Removed search bar, inplaced form with div to keep styling -->
+        <div class="d-none d-md-inline-block form-inline ms-auto me-0 me-md-3 my-2 my-md-0">
+            <!-- <form class="d-none d-md-inline-block form-inline ms-auto me-0 me-md-3 my-2 my-md-0">
+                <div class="input-group">
+                    <input class="form-control" type="text" placeholder="Search for..." aria-label="Search for..." aria-describedby="btnNavbarSearch" />
+                    <button class="btn btn-primary" id="btnNavbarSearch" type="button"><i class="fas fa-search"></i></button>
+                </div>
+            </form> -->
+        </div>
+        <!-- Navbar-->
+        <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4">
+            {% if user.is_authenticated %}
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown"
+                    aria-expanded="false"><i class="fas fa-user fa-fw"></i></a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                    <li><a class="dropdown-item" href="#!">Settings</a></li>
+                    <li><a class="dropdown-item" href="#!">Activity Log</a></li>
+                    <li>
+                        <hr class="dropdown-divider" />
+                    </li>
+                    <li><a class="dropdown-item" href="{% url 'core:logout' %}">Logout</a></li>
+                </ul>
+            </li>
+            {% else %}
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'core:login' %}">
+                    <i class="fas fa-sign-in-alt fa-fw"></i> Login
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'core:register' %}">
+                    <i class="fas fa-user-plus fa-fw"></i> Register
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    <div id="layoutSidenav">
+        <div id="layoutSidenav_nav">
+            <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
+                <div class="sb-sidenav-menu">
+                    <div class="nav">
+                        {% if user.is_authenticated %}
+                        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
+                            data-bs-target="#collapseTournaments" aria-expanded="false"
+                            aria-controls="collapseTournaments">
+                            <div class="sb-nav-link-icon"><i class="fas fa-columns"></i></div>
+                            Tournaments
+                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+                        </a>
+                        <div class="collapse" id="collapseTournaments" aria-labelledby="headingOne"
+                            data-bs-parent="#sidenavAccordion">
+                            <nav class="sb-sidenav-menu-nested nav">
+                                <a class="nav-link" href="#">Create</a>
+                                <a class="nav-link" href="#">Join</a>
+                                <a class="nav-link" href="#">Manage</a>
+                            </nav>
+                        </div>
+                        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseTeams"
+                            aria-expanded="false" aria-controls="collapseTeams">
+                            <div class="sb-nav-link-icon"><i class="fas fa-columns"></i></div>
+                            Teams
+                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+                        </a>
+                        <div class="collapse" id="collapseTeams" aria-labelledby="headingTwo"
+                            data-bs-parent="#sidenavAccordion">
+                            <nav class="sb-sidenav-menu-nested nav">
+                                <a class="nav-link" href="#">Create</a>
+                                <a class="nav-link" href="#">Join</a>
+                                <a class="nav-link" href="#">Manage</a>
+                            </nav>
+                        </div>
+                        <a class="nav-link" href="{% url 'core:players' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                            Players
+                        </a>
+                        <a class="nav-link" href="{% url 'core:profile' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                            My profile
+                        </a>
+                        <a class="nav-link" href="{% url 'core:friends' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                            Friends
+                        </a>
+                        {% else %}
+                        <a class="nav-link" href="{% url 'core:login' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-sign-in-alt"></i></div>
+                            Login to access features
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="sb-sidenav-footer">
+                    <div class="small">Logged in as:</div>
+                    {% if user.is_authenticated %}
+                    {{ user.username }}
+                    {% else %}
+                    Guest
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+        <div id="layoutSidenav_content">
+            <main>
+                <div class="container-fluid px-4">
+                    <h1 class="mt-4">Player Profile</h1>
+                    <ol class="breadcrumb mb-4">
+                        <li class="breadcrumb-item"><a href="{% url 'core:index' %}">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Profile</li>
+                    </ol>
+
+                    <div class="row">
+                        <!-- Left Column - User Info & Friend Request -->
+                        <div class="col-xl-4">
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fas fa-user me-1"></i>
+                                        Player Information
+                                    </div>
+                                    <div>
+                                        {% if not is_own_profile and not is_friend %}
+                                        <button class="btn btn-primary btn-sm" id="sendFriendRequest">
+                                            <i class="fas fa-user-plus"></i> Add Friend
+                                        </button>
+                                        {% elif not is_own_profile %}
+                                        <span class="badge bg-success">Friends</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="card-body text-center">
+                                    <div class="avatar-circle mb-3 mx-auto">
+                                        <!-- <span class="initials">{{ profile_user.first_name|first }}{{
+                                            profile_user.last_name|first }}</span> -->
+                                    </div>
+                                    <h3 class="mb-0">{{ profile_user.get_full_name }}</h3>
+                                    <div class="text-muted small">@{{ profile_user.username }}</div>
+
+                                    <hr>
+
+                                    <div class="text-start">
+                                        <p><strong>Nick:</strong> {{ player.nick }}</p>
+                                        <p><strong>Joined:</strong> {{ profile_user.date_joined|date:"F d, Y" }}</p>
+                                        {% if is_own_profile %}
+                                        <p><strong>Email:</strong> {{ profile_user.email }}</p>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if is_own_profile %}
+                                    <div class="mt-4">
+                                        <a href="#" class="btn btn-outline-primary btn-sm">Edit Profile</a>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Friend Request Section -->
+                            {% if not is_own_profile and not is_friend %}
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <i class="fas fa-paper-plane me-1"></i>
+                                    Send Friend Request
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Middle Column - Stats & Disciplines -->
+                        <div class="col-xl-4">
+                            <!-- Player Stats Summary -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <i class="fas fa-chart-bar me-1"></i>
+                                    Player Statistics
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-6 text-center mb-4">
+                                            <div class="h1 mb-0">{{ wins|default:"0" }}</div>
+                                            <div class="small text-muted">Wins</div>
+                                        </div>
+                                        <div class="col-6 text-center mb-4">
+                                            <div class="h1 mb-0">{{ losses|default:"0" }}</div>
+                                            <div class="small text-muted">Losses</div>
+                                        </div>
+                                        <div class="col-6 text-center">
+                                            <div class="h1 mb-0">{{ tournaments_played|default:"0" }}</div>
+                                            <div class="small text-muted">Tournaments</div>
+                                        </div>
+                                        <div class="col-6 text-center">
+                                            <div class="h1 mb-0">{{ win_percentage|default:"0" }}%</div>
+                                            <div class="small text-muted">Win Rate</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Most Played Disciplines -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <i class="fas fa-gamepad me-1"></i>
+                                    Most Played Disciplines
+                                </div>
+                                <div class="card-body">
+                                    {% if disciplines %}
+                                    <div class="list-group">
+                                        {% for discipline in disciplines %}
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <i class="fas fa-trophy text-warning me-2"></i>
+                                                {{ discipline.name }}
+                                            </div>
+                                            <span class="badge bg-primary rounded-pill">{{ discipline.count }}
+                                                games</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center text-muted py-4">
+                                        <i class="fas fa-gamepad fa-3x mb-3"></i>
+                                        <p>No disciplines played yet</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Recent Activity -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <i class="fas fa-history me-1"></i>
+                                    Recent Activity
+                                </div>
+                                <div class="card-body">
+                                    {% if activities %}
+                                    <div class="timeline">
+                                        {% for activity in activities %}
+                                        <div class="timeline-item">
+                                            <div class="timeline-marker"></div>
+                                            <div class="timeline-content">
+                                                <h5 class="timeline-title">{{ activity.title }}</h5>
+                                                <p>{{ activity.description }}</p>
+                                                <p class="text-muted small">{{ activity.date|date:"M d, Y" }}</p>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center text-muted py-4">
+                                        <i class="fas fa-history fa-3x mb-3"></i>
+                                        <p>No recent activity</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column - Teams & Achievements -->
+                        <div class="col-xl-4">
+                            <!-- Teams List -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <i class="fas fa-users me-1"></i>
+                                    Teams
+                                </div>
+                                <div class="card-body">
+                                    {% if teams %}
+                                    <div class="list-group">
+                                        {% for team in teams %}
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                                <h6 class="mb-1">{{ team.name }}</h6>
+                                                <span class="badge bg-secondary">{{ team.role }}</span>
+                                            </div>
+                                            <p class="mb-1 small">{{ team.description|truncatechars:50 }}</p>
+                                            <div class="small d-flex justify-content-between align-items-center">
+                                                <span>{{ team.member_count }} members</span>
+                                                <span>{{ team.discipline }}</span>
+                                            </div>
+                                        </a>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center text-muted py-4">
+                                        <i class="fas fa-users fa-3x mb-3"></i>
+                                        <p>No teams joined yet</p>
+                                        {% if is_own_profile %}
+                                        <a href="#" class="btn btn-outline-primary btn-sm">Join a Team</a>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Achievements -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <i class="fas fa-medal me-1"></i>
+                                    Achievements
+                                </div>
+                                <div class="card-body">
+                                    {% if achievements %}
+                                    <div class="row">
+                                        {% for achievement in achievements %}
+                                        <div class="col-4 text-center mb-3">
+                                            <div class="achievement-badge mb-2 mx-auto">
+                                                <i class="{{ achievement.icon }}"></i>
+                                            </div>
+                                            <div class="small">{{ achievement.name }}</div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center text-muted py-4">
+                                        <i class="fas fa-medal fa-3x mb-3"></i>
+                                        <p>No achievements earned yet</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            <footer class="py-4 bg-light mt-auto">
+                <div class="container-fluid px-4">
+                    <div class="d-flex align-items-center justify-content-between small">
+                        <div class="text-muted">Copyright &copy; Your Website 2023</div>
+                        <div>
+                            <a href="#">Privacy Policy</a>
+                            &middot;
+                            <a href="#">Terms &amp; Conditions</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+    <script src="{% static 'js/scripts.js' %}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
+    <script src="{% static 'assets/demo/chart-area-demo.js' %}"></script>
+    <script src="{% static 'assets/demo/chart-bar-demo.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
+        crossorigin="anonymous"></script>
+    <script src="{% static 'js/datatables-simple-demo.js' %}"></script>
+</body>
+
+</html>
