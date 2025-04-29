@@ -139,16 +139,13 @@ def friends_view(request):
         messages.error(request, "You don't have an account set up properly")
         return redirect("core:index")
 
-    # Handle friend removal (POST request)
     if request.method == "POST" and "remove_friend" in request.POST:
         friend_id = request.POST.get("friend_id")
         if friend_id:
             try:
-                # Get the friend's user and account
                 friend_user = User.objects.get(id=friend_id)
                 friend_account = Account.objects.get(user=friend_user)
 
-                # Find and delete the friendship
                 friendship = Friend.objects.filter(
                     (Q(friend1=current_account) & Q(friend2=friend_account))
                     | (Q(friend1=friend_account) & Q(friend2=current_account))
