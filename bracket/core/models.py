@@ -179,13 +179,13 @@ class JoinTournamentRequest(models.Model):
     team = models.ForeignKey(
         Team,
         on_delete=models.CASCADE,
-        related_name="join_requests",
-        db_column="teams_idTeam",
+        related_name="join_tournament_requests",
+        db_column="idTeam",
     )
     tournament = models.ForeignKey(
         Tournament,
         on_delete=models.CASCADE,
-        related_name="join_requests",
+        related_name="join_tournament_requests",
         db_column="idTournament",
     )
     status = models.CharField(max_length=10, db_column="status")
@@ -193,6 +193,26 @@ class JoinTournamentRequest(models.Model):
     class Meta:
         db_table = "join_tournament_requests"
         unique_together = (("team", "tournament", "id"),)
+
+class JoinTeamRequest(models.Model):
+    id = models.AutoField(primary_key=True, db_column="idRequest")
+    player = models.ForeignKey(
+        Player,
+        on_delete=models.CASCADE,
+        related_name="join_team_requests",
+        db_column="idPlayer",
+    )
+    team = models.ForeignKey(
+        Team,
+        on_delete=models.CASCADE,
+        related_name="join_team_requests",
+        db_column="idTeam",
+    )
+    status = models.CharField(max_length=10, db_column="status")
+
+    class Meta:
+        db_table = "join_team_requests"
+        unique_together = (("team", "player", "id"),)
 
 
 class StatisticType(models.Model):
