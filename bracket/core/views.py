@@ -9,7 +9,6 @@ from django.db.models import Q
 
 def index(request):
     return render(request, "core/index.html")
-    return render(request, "core/index.html")
 
 
 def login_view(request):

@@ -149,18 +149,22 @@
                                                                 <td>{{ result.team.name }}</td>
                                                                 <td>{{ result.owner }}</td>
                                                                 <td>
-                                                                    <!-- {% if result.pending_request %}
-                                                                    <span class="badge bg-warning text-dark">Request Pending</span>
-                                                                    {% else %}
+                                                                    <!-- <span class="badge bg-warning text-dark">Request Pending</span> -->
                                                                     <form action="#" method="post" style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="user_id" value="{{ result.user.id }}">
-                                                                        <button type="submit" name="add_friend"
-                                                                            class="btn btn-sm btn-primary">
+                                                                        {% if result.pending_status == "pending" %}
+                                                                        <button type="submit" name="cancel-request"
+                                                                        class="btn btn-sm btn-primary">
+                                                                            <i class="fas fa-user-plus"></i> Cancel Request
+                                                                        </button>
+                                                                        {% else %}
+                                                                        <button type="submit" name="send-request"
+                                                                        class="btn btn-sm btn-primary">
                                                                             <i class="fas fa-user-plus"></i> Join Team
                                                                         </button>
+                                                                        {% endif %}
                                                                     </form>
-                                                                    {% endif %} -->
                                                                 </td>
                                                             </tr>
                                                             {% endfor %}

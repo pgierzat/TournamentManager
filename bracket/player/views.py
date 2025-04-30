@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest
 from django.db.models import Q
 
 @login_required(login_url='core:login')
@@ -35,6 +35,8 @@ def create_team_view(request):
 @login_required(login_url='core:login')
 def join_team_view(request):
     current_user = request.user
+    user_account = Account.objects.filter(user=current_user).first()
+    user_player = user_account.player
     search_query = request.GET.get("query", "")
     search_results = []
 
@@ -87,12 +89,14 @@ def join_team_view(request):
     #     print(f"Error retrieving friends: {e}")
 
     # try:
-    #     pending_invitations = FriendInvitation.objects.filter(
+    #     pending_invitations = .objects.filter(
     #         invited__user=current_user, status="pending"
     #     )
     # except Exception as e:
     #     pending_invitations = []
     #     print(f"Error retrieving pending invitations: {e}")
+    
+
 
     if search_query and len(search_query) >= 3:
         try:
@@ -107,10 +111,19 @@ def join_team_view(request):
             ).distinct()[:10]
 
             for team in matching_teams:
+                #Finding pending requests 
                 try:
+                    user_pending_requests = JoinTeamRequest.objects.filter(
+                        player=user_player, team=team, status="pending"
+                    ).exists()
+                    status = "pending" if user_pending_requests else "available"
+                # except Exception as e:
+                #     print(f"Error retrieving pending requests: {e}")
+                # try:
                     search_results.append({
                         "team": team,
                         "owner": team.owner.user,
+                        "status": status
                     })
                 except Account.DoesNotExist:
                     pass
