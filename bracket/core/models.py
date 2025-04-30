@@ -76,6 +76,12 @@ class Discipline(models.Model):
 
 class Team(models.Model):
     id = models.AutoField(primary_key=True, db_column="idTeam")
+    owner = models.ForeignKey(
+        Account,
+        on_delete=models.CASCADE,
+        related_name="teams",
+        db_column="idOwner",
+    )
     name = models.CharField(max_length=50, db_column="name")
 
     class Meta:

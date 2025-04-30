@@ -147,77 +147,34 @@
                                         {% endfor %}
                                         {% endif %}
                                         <div class="row mb-3">
-                                            <div class="col-md-6">
+                                            <div class="col-md-12">
                                                 <div class="form-floating mb-3 mb-md-0">
-                                                    <input class="form-control" id="inputFirstName"
-                                                        name="inputFirstName" type="text"
-                                                        placeholder="Enter your first name" required />
-                                                    <label for="inputFirstName">First name</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-floating">
-                                                    <input class="form-control" id="inputLastName" name="inputLastName"
-                                                        type="text" placeholder="Enter your last name" required />
-                                                    <label for="inputLastName">Last name</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="form-floating mb-3">
-                                            <input class="form-control" id="inputUsername" name="inputUsername"
-                                                type="text" placeholder="username" required />
-                                            <label for="inputUsername">Username</label>
-                                        </div>
-                                        <div class="form-floating mb-3">
-                                            <input class="form-control" id="inputEmail" name="inputEmail" type="email"
-                                                placeholder="name@example.com" required />
-                                            <label for="inputEmail">Email address</label>
-                                        </div>
-                                        <div class="form-floating mb-3">
-                                            <input class="form-control" id="inputBirthDate" name="inputBirthDate"
-                                                type="date" required />
-                                            <label for="inputBirthDate">Birth Date</label>
-                                        </div>
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="form-floating mb-3 mb-md-0">
-                                                    <input class="form-control" id="inputPassword" name="inputPassword"
-                                                        type="password" placeholder="Create a password" required />
-                                                    <label for="inputPassword">Password</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-floating mb-3 mb-md-0">
-                                                    <input class="form-control" id="inputPasswordConfirm"
-                                                        name="inputPasswordConfirm" type="password"
-                                                        placeholder="Confirm password" required />
-                                                    <label for="inputPasswordConfirm">Confirm Password</label>
+                                                    <input class="form-control" id="inputTeamName"
+                                                        name="inputTeamName" type="text"
+                                                        placeholder="Enter your team name" required />
+                                                    <label for="inputTeamName">Team name</label>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="mt-4 mb-0">
                                             <div class="d-grid"><button type="submit"
-                                                    class="btn btn-primary btn-block">Create Account</button></div>
+                                                    class="btn btn-primary btn-block">Create Team</button></div>
                                         </div>
                                     </form>
-                                </div>
-                                <div class="card-footer text-center py-3">
-                                    <div class="small"><a href="{% url 'core:login' %}">Have an account? Go to
-                                            login</a></div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </main>
-            <footer class="py-4 bg-light mt-auto">
+            <footer class="py-4">
                 <div class="container-fluid px-4">
-                    <div class="d-flex align-items-center justify-content-between small">
-                        <div class="text-muted">Copyright &copy; Your Website 2023</div>
+                    <div class="d-flex align-items-center justify-content-between small text-white">
+                        <div>Copyright &copy; Your Website 2023</div>
                         <div>
-                            <a href="#">Privacy Policy</a>
+                            <a href="#" class="link-footer">Privacy Policy</a>
                             &middot;
-                            <a href="#">Terms &amp; Conditions</a>
+                            <a href="#" class="link-footer">Terms &amp; Conditions</a>
                         </div>
                     </div>
                 </div>
