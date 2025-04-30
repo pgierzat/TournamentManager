@@ -119,203 +119,210 @@
         </div>
         <div id="layoutSidenav_content">
             <main>
-                <div class="container-fluid px-4">
-                    <h1 class="mt-4">Friends</h1>
-                    <ol class="breadcrumb mb-4">
-                        <li class="breadcrumb-item"><a href="{% url 'core:index' %}">Dashboard</a></li>
-                        <li class="breadcrumb-item active">Friends</li>
-                    </ol>
-
-                    {% if messages %}
-                    {% for message in messages %}
-                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show"
-                        role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                    {% endfor %}
-                    {% endif %}
-
-                    <!-- Search section -->
-                    <div class="card mb-4">
-                        <div class="card-header">
-                            <i class="fas fa-search me-1"></i>
-                            Find Friends
-                        </div>
-                        <div class="card-body">
-                            <form method="get" class="mb-3">
-                                <div class="input-group">
-                                    <input type="text" name="query" class="form-control"
-                                        placeholder="Search by username, name, or email (min 3 characters)"
-                                        value="{{ search_query }}" required minlength="3">
-                                    <button class="btn btn-primary" type="submit">
-                                        <i class="fas fa-search"></i> Search
-                                    </button>
+                <div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-10">
+                            <div class="card shadow-lg border-0 rounded-lg mt-5">
+                                <div class="card-header">
+                                    <h3 class="text-center font-weight-light my-4">Friends</h3>
                                 </div>
-                            </form>
-
-                            <!-- Search results -->
-                            {% if search_query and search_results %}
-                            <h5>Search Results for "{{ search_query }}"</h5>
-                            <div class="table-responsive">
-                                <table class="table table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Username</th>
-                                            <th>Name</th>
-                                            <th>Nickname</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for result in search_results %}
-                                        <tr>
-                                            <td>{{ result.user.username }}</td>
-                                            <td>{{ result.user.first_name }} {{ result.user.last_name }}</td>
-                                            <td>{{ result.player.nick }}</td>
-                                            <td>
-                                                {% if result.pending_request %}
-                                                <span class="badge bg-warning text-dark">Request Pending</span>
-                                                {% else %}
-                                                <form action="#" method="post" style="display:inline;">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="user_id" value="{{ result.user.id }}">
-                                                    <button type="submit" name="add_friend"
-                                                        class="btn btn-sm btn-primary">
-                                                        <i class="fas fa-user-plus"></i> Add Friend
-                                                    </button>
+                                <div class="card-body">
+                                    <div class="container-fluid px-4">                    
+                                        {% if messages %}
+                                        {% for message in messages %}
+                                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show"
+                                            role="alert">
+                                            {{ message }}
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                        </div>
+                                        {% endfor %}
+                                        {% endif %}
+                    
+                                        <!-- Search section -->
+                                        <div class="card mb-4">
+                                            <div class="card-header">
+                                                <i class="fas fa-search me-1"></i>
+                                                Find Friends
+                                            </div>
+                                            <div class="card-body">
+                                                <form method="get" class="mb-3">
+                                                    <div class="input-group">
+                                                        <input type="text" name="query" class="form-control"
+                                                            placeholder="Search by username, name, or email (min 3 characters)"
+                                                            value="{{ search_query }}" required minlength="3">
+                                                        <button class="btn btn-primary" type="submit">
+                                                            <i class="fas fa-search"></i> Search
+                                                        </button>
+                                                    </div>
                                                 </form>
+                    
+                                                <!-- Search results -->
+                                                {% if search_query and search_results %}
+                                                <h5>Search Results for "{{ search_query }}"</h5>
+                                                <div class="table-responsive">
+                                                    <table class="table table-bordered">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Username</th>
+                                                                <th>Name</th>
+                                                                <th>Nickname</th>
+                                                                <th>Action</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for result in search_results %}
+                                                            <tr>
+                                                                <td>{{ result.user.username }}</td>
+                                                                <td>{{ result.user.first_name }} {{ result.user.last_name }}</td>
+                                                                <td>{{ result.player.nick }}</td>
+                                                                <td>
+                                                                    {% if result.pending_request %}
+                                                                    <span class="badge bg-warning text-dark">Request Pending</span>
+                                                                    {% else %}
+                                                                    <form action="#" method="post" style="display:inline;">
+                                                                        {% csrf_token %}
+                                                                        <input type="hidden" name="user_id" value="{{ result.user.id }}">
+                                                                        <button type="submit" name="add_friend"
+                                                                            class="btn btn-sm btn-primary">
+                                                                            <i class="fas fa-user-plus"></i> Add Friend
+                                                                        </button>
+                                                                    </form>
+                                                                    {% endif %}
+                                                                </td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                {% elif search_query %}
+                                                <div class="alert alert-info">
+                                                    No users found matching "{{ search_query }}". Try a different search term.
+                                                </div>
                                                 {% endif %}
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
+                                            </div>
+                                        </div>
+                    
+                                        <!-- Friend requests section -->
+                                        {% if pending_invitations %}
+                                        <div class="card mb-4">
+                                            <div class="card-header">
+                                                <i class="fas fa-envelope me-1"></i>
+                                                Friend Requests ({{ pending_invitations|length }})
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-bordered">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>From</th>
+                                                                <th>Name</th>
+                                                                <th>Nickname</th>
+                                                                <th>Action</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for invitation in pending_invitations %}
+                                                            <tr>
+                                                                <td>{{ invitation.sender.username }}</td>
+                                                                <td>{{ invitation.sender.first_name }} {{ invitation.sender.last_name }}
+                                                                </td>
+                                                                <td>{{ invitation.sender_account.player.nick }}</td>
+                                                                <td>
+                                                                    <form action="#" method="post" style="display:inline;">
+                                                                        {% csrf_token %}
+                                                                        <input type="hidden" name="invitation_id"
+                                                                            value="{{ invitation.id }}">
+                                                                        <button type="submit" name="accept_invitation"
+                                                                            class="btn btn-sm btn-success">
+                                                                            <i class="fas fa-check"></i> Accept
+                                                                        </button>
+                                                                    </form>
+                                                                    <form action="#" method="post" style="display:inline;">
+                                                                        {% csrf_token %}
+                                                                        <input type="hidden" name="invitation_id"
+                                                                            value="{{ invitation.id }}">
+                                                                        <button type="submit" name="reject_invitation"
+                                                                            class="btn btn-sm btn-danger">
+                                                                            <i class="fas fa-times"></i> Reject
+                                                                        </button>
+                                                                    </form>
+                                                                </td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                    
+                                        <!-- Friends list section -->
+                                        <div class="card mb-4">
+                                            <div class="card-header">
+                                                <i class="fas fa-user-friends me-1"></i>
+                                                My Friends ({{ friend_users|length }})
+                                            </div>
+                                            <div class="card-body">
+                                                {% if friend_users %}
+                                                <div class="table-responsive">
+                                                    <table class="table table-bordered" id="friendsTable">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Username</th>
+                                                                <th>Name</th>
+                                                                <th>Action</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for friend_user in friend_users %}
+                                                            <tr>
+                                                                <td>{{ friend_user.username }}</td>
+                                                                <td>{{ friend_user.first_name }} {{ friend_user.last_name }}</td>
+                                                                <td>
+                                                                    <!-- View Profile button -->
+                                                                    <a href="{% url 'core:profile_view' user_id=friend_user.id %}"
+                                                                        class="btn btn-sm btn-primary me-1">
+                                                                        <i class="fas fa-eye"></i> View Profile
+                                                                    </a>
+                    
+                                                                    <!-- Remove Friend button -->
+                                                                    <form action="#" method="post" style="display:inline;">
+                                                                        {% csrf_token %}
+                                                                        <input type="hidden" name="friend_id" value="{{ friend_user.id }}">
+                                                                        <button type="submit" name="remove_friend"
+                                                                            class="btn btn-sm btn-danger"
+                                                                            onclick="return confirm('Are you sure you want to remove this friend?');">
+                                                                            <i class="fas fa-user-minus"></i> Remove
+                                                                        </button>
+                                                                    </form>
+                                                                </td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                {% else %}
+                                                <div class="alert alert-info">
+                                                    You don't have any friends yet. Use the search above to find friends.
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            {% elif search_query %}
-                            <div class="alert alert-info">
-                                No users found matching "{{ search_query }}". Try a different search term.
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Friend requests section -->
-                    {% if pending_invitations %}
-                    <div class="card mb-4">
-                        <div class="card-header">
-                            <i class="fas fa-envelope me-1"></i>
-                            Friend Requests ({{ pending_invitations|length }})
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>From</th>
-                                            <th>Name</th>
-                                            <th>Nickname</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for invitation in pending_invitations %}
-                                        <tr>
-                                            <td>{{ invitation.sender.username }}</td>
-                                            <td>{{ invitation.sender.first_name }} {{ invitation.sender.last_name }}
-                                            </td>
-                                            <td>{{ invitation.sender_account.player.nick }}</td>
-                                            <td>
-                                                <form action="#" method="post" style="display:inline;">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="invitation_id"
-                                                        value="{{ invitation.id }}">
-                                                    <button type="submit" name="accept_invitation"
-                                                        class="btn btn-sm btn-success">
-                                                        <i class="fas fa-check"></i> Accept
-                                                    </button>
-                                                </form>
-                                                <form action="#" method="post" style="display:inline;">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="invitation_id"
-                                                        value="{{ invitation.id }}">
-                                                    <button type="submit" name="reject_invitation"
-                                                        class="btn btn-sm btn-danger">
-                                                        <i class="fas fa-times"></i> Reject
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <!-- Friends list section -->
-                    <div class="card mb-4">
-                        <div class="card-header">
-                            <i class="fas fa-user-friends me-1"></i>
-                            My Friends ({{ friend_users|length }})
-                        </div>
-                        <div class="card-body">
-                            {% if friend_users %}
-                            <div class="table-responsive">
-                                <table class="table table-bordered" id="friendsTable">
-                                    <thead>
-                                        <tr>
-                                            <th>Username</th>
-                                            <th>Name</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for friend_user in friend_users %}
-                                        <tr>
-                                            <td>{{ friend_user.username }}</td>
-                                            <td>{{ friend_user.first_name }} {{ friend_user.last_name }}</td>
-                                            <td>
-                                                <!-- View Profile button -->
-                                                <a href="{% url 'core:profile_view' user_id=friend_user.id %}"
-                                                    class="btn btn-sm btn-primary me-1">
-                                                    <i class="fas fa-eye"></i> View Profile
-                                                </a>
-
-                                                <!-- Remove Friend button -->
-                                                <form action="#" method="post" style="display:inline;">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="friend_id" value="{{ friend_user.id }}">
-                                                    <button type="submit" name="remove_friend"
-                                                        class="btn btn-sm btn-danger"
-                                                        onclick="return confirm('Are you sure you want to remove this friend?');">
-                                                        <i class="fas fa-user-minus"></i> Remove
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                            {% else %}
-                            <div class="alert alert-info">
-                                You don't have any friends yet. Use the search above to find friends.
-                            </div>
-                            {% endif %}
                         </div>
                     </div>
                 </div>
             </main>
-            <footer class="py-4 bg-light mt-auto">
+            <footer class="py-4">
                 <div class="container-fluid px-4">
-                    <div class="d-flex align-items-center justify-content-between small">
-                        <div class="text-muted">Copyright &copy; Tournament Bracket 2023</div>
+                    <div class="d-flex align-items-center justify-content-between small text-white">
+                        <div>Copyright &copy; Your Website 2023</div>
                         <div>
-                            <a href="#">Privacy Policy</a>
+                            <a href="#" class="link-footer">Privacy Policy</a>
                             &middot;
-                            <a href="#">Terms &amp; Conditions</a>
+                            <a href="#" class="link-footer">Terms &amp; Conditions</a>
                         </div>
                     </div>
                 </div>
