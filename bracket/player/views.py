@@ -7,7 +7,7 @@ from core.models import Player, Account
 from core.models import FriendInvitation, Friend, Team
 from django.db.models import Q
 
-
+@login_required(login_url='core:login')
 def create_team_view(request):
     if request.method == "POST":
         name = request.POST.get("inputTeamName")
@@ -31,3 +31,99 @@ def create_team_view(request):
             messages.error(request, f"An error occurred: {str(e)}")
 
     return render(request, "create-team.html")
+
+@login_required(login_url='core:login')
+def join_team_view(request):
+    current_user = request.user
+    search_query = request.GET.get("query", "")
+    search_results = []
+
+    try:
+        current_account = Account.objects.get(user=current_user)
+    except Account.DoesNotExist:
+        messages.error(request, "You don't have an account set up properly")
+        return redirect("core:index")
+
+    # if request.method == "POST" and "remove_friend" in request.POST:
+    #     friend_id = request.POST.get("friend_id")
+    #     if friend_id:
+    #         try:
+    #             friend_user = User.objects.get(id=friend_id)
+    #             friend_account = Account.objects.get(user=friend_user)
+
+    #             friendship = Friend.objects.filter(
+    #                 (Q(friend1=current_account) & Q(friend2=friend_account))
+    #                 | (Q(friend1=friend_account) & Q(friend2=current_account))
+    #             ).first()
+
+    #             if friendship:
+    #                 friendship.delete()
+    #                 messages.success(
+    #                     request,
+    #                     f"Removed {friend_user.username} from your friends list",
+    #                 )
+    #             else:
+    #                 messages.error(request, "Friendship not found")
+    #         except User.DoesNotExist:
+    #             messages.error(request, "User not found")
+    #         except Account.DoesNotExist:
+    #             messages.error(request, "User account not found")
+    #         except Exception as e:
+    #             messages.error(request, f"Error removing friend: {str(e)}")
+
+    # try:
+    #     friends = Friend.objects.filter(
+    #         Q(friend1=current_account) | Q(friend2=current_account)
+    #     )
+
+    #     friend_users = []
+    #     for friendship in friends:
+    #         if friendship.friend1.user == current_user:
+    #             friend_users.append(friendship.friend2.user)
+    #         else:
+    #             friend_users.append(friendship.friend1.user)
+    # except Exception as e:
+    #     friend_users = []
+    #     print(f"Error retrieving friends: {e}")
+
+    # try:
+    #     pending_invitations = FriendInvitation.objects.filter(
+    #         invited__user=current_user, status="pending"
+    #     )
+    # except Exception as e:
+    #     pending_invitations = []
+    #     print(f"Error retrieving pending invitations: {e}")
+
+    if search_query and len(search_query) >= 3:
+        try:
+            # user_teams = Team.objects.filter(members=current_account)
+
+            # Search for teams
+            matching_teams = Team.objects.filter(
+                Q(name__icontains=search_query) | 
+                Q(owner__user__username__icontains=search_query)
+            # ).exclude(
+            #     id__in=user_teams.values_list('id', flat=True)  # Exclude teams user is member of
+            ).distinct()[:10]
+
+            for team in matching_teams:
+                try:
+                    search_results.append({
+                        "team": team,
+                        "owner": team.owner.user,
+                    })
+                except Account.DoesNotExist:
+                    pass
+
+        except Exception as e:
+            messages.error(request, f"Error searching for teams: {e}")
+    
+    context = {
+        "search_query": search_query,
+        "search_results": search_results,
+        # "friend_users": friend_users,
+        # "pending_invitations": pending_invitations,
+    }
+
+    # return render(request, "core/friends.html", context)
+    return render(request, "join-team.html", context)
