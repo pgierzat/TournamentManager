@@ -7,6 +7,7 @@ from core.models import Player, Account
 from core.models import FriendInvitation, Friend
 from django.db.models import Q
 
+
 def index(request):
     return render(request, "core/index.html")
     return render(request, "core/index.html")
@@ -139,32 +140,82 @@ def friends_view(request):
         messages.error(request, "You don't have an account set up properly")
         return redirect("core:index")
 
-    if request.method == "POST" and "remove_friend" in request.POST:
-        friend_id = request.POST.get("friend_id")
-        if friend_id:
-            try:
-                friend_user = User.objects.get(id=friend_id)
-                friend_account = Account.objects.get(user=friend_user)
+    if request.method == "POST":
 
-                friendship = Friend.objects.filter(
-                    (Q(friend1=current_account) & Q(friend2=friend_account))
-                    | (Q(friend1=friend_account) & Q(friend2=current_account))
-                ).first()
+        if "remove_friend" in request.POST:
+            friend_id = request.POST.get("friend_id")
+            if friend_id:
+                try:
+                    friend_user = User.objects.get(id=friend_id)
+                    friend_account = Account.objects.get(user=friend_user)
 
-                if friendship:
-                    friendship.delete()
+                    friendship = Friend.objects.filter(
+                        (Q(friend1=current_account) & Q(friend2=friend_account))
+                        | (Q(friend1=friend_account) & Q(friend2=current_account))
+                    ).first()
+
+                    if friendship:
+                        friendship.delete()
+                        messages.success(
+                            request,
+                            f"Removed {friend_user.username} from your friends list",
+                        )
+                    else:
+                        messages.error(request, "Friendship not found")
+                except User.DoesNotExist:
+                    messages.error(request, "User not found")
+                except Account.DoesNotExist:
+                    messages.error(request, "User account not found")
+                except Exception as e:
+                    messages.error(request, f"Error removing friend: {str(e)}")
+
+        elif "accept_invitation" in request.POST:
+            invitation_id = request.POST.get("invitation_id")
+            if invitation_id:
+                try:
+                    invitation = FriendInvitation.objects.get(
+                        id=invitation_id, invited=current_account, status="pending"
+                    )
+                    Friend.objects.create(
+                        friend1=invitation.inviting, friend2=invitation.invited
+                    )
+                    invitation.status = "accepted"
+                    invitation.save()
+
                     messages.success(
                         request,
-                        f"Removed {friend_user.username} from your friends list",
+                        f"You are now friends with {invitation.inviting.user.username}",
                     )
-                else:
-                    messages.error(request, "Friendship not found")
-            except User.DoesNotExist:
-                messages.error(request, "User not found")
-            except Account.DoesNotExist:
-                messages.error(request, "User account not found")
-            except Exception as e:
-                messages.error(request, f"Error removing friend: {str(e)}")
+
+                except FriendInvitation.DoesNotExist:
+                    messages.error(
+                        request, "Friend request not found or already processed"
+                    )
+                except Exception as e:
+                    messages.error(request, f"Error accepting friend request: {str(e)}")
+
+        elif "reject_invitation" in request.POST:
+            invitation_id = request.POST.get("invitation_id")
+            if invitation_id:
+                try:
+                    invitation = FriendInvitation.objects.get(
+                        id=invitation_id, invited=current_account, status="pending"
+                    )
+
+                    invitation.status = "rejected"
+                    invitation.save()
+
+                    messages.success(
+                        request,
+                        f"You have rejected the friend request from {invitation.inviting.user.username}",
+                    )
+
+                except FriendInvitation.DoesNotExist:
+                    messages.error(
+                        request, "Friend request not found or already processed"
+                    )
+                except Exception as e:
+                    messages.error(request, f"Error rejecting friend request: {str(e)}")
 
     try:
         friends = Friend.objects.filter(
@@ -183,7 +234,7 @@ def friends_view(request):
 
     try:
         pending_invitations = FriendInvitation.objects.filter(
-            invited__user=current_user, status="pending"
+            invited=current_account, status="pending"
         )
     except Exception as e:
         pending_invitations = []
@@ -191,6 +242,7 @@ def friends_view(request):
 
     if search_query and len(search_query) >= 3:
         try:
+
             matching_users = (
                 User.objects.filter(
                     Q(username__icontains=search_query)
@@ -199,7 +251,11 @@ def friends_view(request):
                     | Q(email__icontains=search_query)
                 )
                 .exclude(id=current_user.id)
-                .exclude(id__in=[user.id for user in friend_users])[:10]
+                .exclude(
+                    id__in=[user.id for user in friend_users]
+                )[
+                    :10
+                ]
             )
 
             for user in matching_users:
@@ -208,8 +264,10 @@ def friends_view(request):
                     player = account.player
 
                     pending_request = FriendInvitation.objects.filter(
-                        Q(inviting=current_account, invited__user=user)
-                        | Q(inviting__user=user, invited=current_account),
+                        (
+                            Q(inviting=current_account, invited=account)
+                            | Q(inviting=account, invited=current_account)
+                        ),
                         status="pending",
                     ).exists()
 
@@ -239,11 +297,69 @@ def friends_view(request):
     return render(request, "core/friends.html", context)
 
 
+@login_required
+def send_friend_request(request):
+    """Handle sending friend requests"""
+    if request.method == "POST":
+        sender_user = request.user
+        receiver_id = request.POST.get(
+            "user_id"
+        )
+
+        try:
+            sender_account = Account.objects.get(user=sender_user)
+            receiver_user = User.objects.get(id=receiver_id)
+            receiver_account = Account.objects.get(user=receiver_user)
+
+            existing_request = FriendInvitation.objects.filter(
+                (
+                    Q(inviting=sender_account, invited=receiver_account)
+                    | Q(inviting=receiver_account, invited=sender_account)
+                ),
+                status="pending",
+            )
+
+            already_friends = Friend.objects.filter(
+                (
+                    Q(friend1=sender_account, friend2=receiver_account)
+                    | Q(friend1=receiver_account, friend2=sender_account)
+                )
+            ).exists()
+
+            if already_friends:
+                messages.warning(
+                    request, f"You are already friends with {receiver_user.username}"
+                )
+            elif existing_request.exists():
+                messages.warning(
+                    request,
+                    f"A friend request with {receiver_user.username} already exists",
+                )
+            else:
+                FriendInvitation.objects.create(
+                    inviting=sender_account, invited=receiver_account, status="pending"
+                )
+                messages.success(
+                    request, f"Friend request sent to {receiver_user.username}"
+                )
+
+        except User.DoesNotExist:
+            messages.error(request, "User not found")
+        except Account.DoesNotExist:
+            messages.error(request, "User account not found")
+        except Exception as e:
+            messages.error(request, f"Error sending friend request: {str(e)}")
+
+    return redirect("core:friends")
+
+
 def players_view(request):
     return render(request, "core/players.html")
 
+
 def tournaments_view(request):
     return render(request, "core/tournaments.html")
+
 
 def teams_view(request):
     return render(request, "core/teams.html")

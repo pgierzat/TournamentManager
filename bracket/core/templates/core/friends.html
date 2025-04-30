@@ -127,17 +127,18 @@
                                     <h3 class="text-center font-weight-light my-4">Friends</h3>
                                 </div>
                                 <div class="card-body">
-                                    <div class="container-fluid px-4">                    
+                                    <div class="container-fluid px-4">
                                         {% if messages %}
                                         {% for message in messages %}
                                         <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show"
                                             role="alert">
                                             {{ message }}
-                                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                                aria-label="Close"></button>
                                         </div>
                                         {% endfor %}
                                         {% endif %}
-                    
+
                                         <!-- Search section -->
                                         <div class="card mb-4">
                                             <div class="card-header">
@@ -155,7 +156,7 @@
                                                         </button>
                                                     </div>
                                                 </form>
-                    
+
                                                 <!-- Search results -->
                                                 {% if search_query and search_results %}
                                                 <h5>Search Results for "{{ search_query }}"</h5>
@@ -165,7 +166,6 @@
                                                             <tr>
                                                                 <th>Username</th>
                                                                 <th>Name</th>
-                                                                <th>Nickname</th>
                                                                 <th>Action</th>
                                                             </tr>
                                                         </thead>
@@ -173,15 +173,17 @@
                                                             {% for result in search_results %}
                                                             <tr>
                                                                 <td>{{ result.user.username }}</td>
-                                                                <td>{{ result.user.first_name }} {{ result.user.last_name }}</td>
-                                                                <td>{{ result.player.nick }}</td>
+                                                                <td>{{ result.user.get_full_name }} </td>
                                                                 <td>
                                                                     {% if result.pending_request %}
-                                                                    <span class="badge bg-warning text-dark">Request Pending</span>
+                                                                    <span class="badge bg-warning text-dark">Request
+                                                                        Pending</span>
                                                                     {% else %}
-                                                                    <form action="#" method="post" style="display:inline;">
+                                                                    <form action="{% url 'core:send_friend_request' %}"
+                                                                        method="post" style="display:inline;">
                                                                         {% csrf_token %}
-                                                                        <input type="hidden" name="user_id" value="{{ result.user.id }}">
+                                                                        <input type="hidden" name="user_id"
+                                                                            value="{{ result.user.id }}">
                                                                         <button type="submit" name="add_friend"
                                                                             class="btn btn-sm btn-primary">
                                                                             <i class="fas fa-user-plus"></i> Add Friend
@@ -196,12 +198,13 @@
                                                 </div>
                                                 {% elif search_query %}
                                                 <div class="alert alert-info">
-                                                    No users found matching "{{ search_query }}". Try a different search term.
+                                                    No users found matching "{{ search_query }}". Try a different search
+                                                    term.
                                                 </div>
                                                 {% endif %}
                                             </div>
                                         </div>
-                    
+
                                         <!-- Friend requests section -->
                                         {% if pending_invitations %}
                                         <div class="card mb-4">
@@ -223,12 +226,12 @@
                                                         <tbody>
                                                             {% for invitation in pending_invitations %}
                                                             <tr>
-                                                                <td>{{ invitation.sender.username }}</td>
-                                                                <td>{{ invitation.sender.first_name }} {{ invitation.sender.last_name }}
-                                                                </td>
-                                                                <td>{{ invitation.sender_account.player.nick }}</td>
+                                                                <td>{{ invitation.inviting.user.username }}</td>
+                                                                <td>{{ invitation.inviting.user.get_full_name }} </td>
+                                                                <td>{{ invitation.inviting.player.nick }}</td>
                                                                 <td>
-                                                                    <form action="#" method="post" style="display:inline;">
+                                                                    <form action="#" method="post"
+                                                                        style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="invitation_id"
                                                                             value="{{ invitation.id }}">
@@ -237,7 +240,8 @@
                                                                             <i class="fas fa-check"></i> Accept
                                                                         </button>
                                                                     </form>
-                                                                    <form action="#" method="post" style="display:inline;">
+                                                                    <form action="#" method="post"
+                                                                        style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="invitation_id"
                                                                             value="{{ invitation.id }}">
@@ -255,7 +259,7 @@
                                             </div>
                                         </div>
                                         {% endif %}
-                    
+
                                         <!-- Friends list section -->
                                         <div class="card mb-4">
                                             <div class="card-header">
@@ -277,18 +281,20 @@
                                                             {% for friend_user in friend_users %}
                                                             <tr>
                                                                 <td>{{ friend_user.username }}</td>
-                                                                <td>{{ friend_user.first_name }} {{ friend_user.last_name }}</td>
+                                                                <td>{{ friend_user.get_full_name }} </td>
                                                                 <td>
                                                                     <!-- View Profile button -->
                                                                     <a href="{% url 'core:profile_view' user_id=friend_user.id %}"
                                                                         class="btn btn-sm btn-primary me-1">
                                                                         <i class="fas fa-eye"></i> View Profile
                                                                     </a>
-                    
+
                                                                     <!-- Remove Friend button -->
-                                                                    <form action="#" method="post" style="display:inline;">
+                                                                    <form action="#" method="post"
+                                                                        style="display:inline;">
                                                                         {% csrf_token %}
-                                                                        <input type="hidden" name="friend_id" value="{{ friend_user.id }}">
+                                                                        <input type="hidden" name="friend_id"
+                                                                            value="{{ friend_user.id }}">
                                                                         <button type="submit" name="remove_friend"
                                                                             class="btn btn-sm btn-danger"
                                                                             onclick="return confirm('Are you sure you want to remove this friend?');">
@@ -303,7 +309,8 @@
                                                 </div>
                                                 {% else %}
                                                 <div class="alert alert-info">
-                                                    You don't have any friends yet. Use the search above to find friends.
+                                                    You don't have any friends yet. Use the search above to find
+                                                    friends.
                                                 </div>
                                                 {% endif %}
                                             </div>
