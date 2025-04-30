@@ -81,7 +81,6 @@ def register_view(request):
 
     return render(request, "core/register.html")
 
-<<<<<<< HEAD
 
 @login_required
 def profile_view(request, user_id=None):
@@ -243,8 +242,6 @@ def friends_view(request):
 def players_view(request):
     return render(request, "core/players.html")
 
-=======
->>>>>>> d438af1e0029bd6d83276fdb0e6bb1301aa36190
 def tournaments_view(request):
     return render(request, "core/tournaments.html")
 
