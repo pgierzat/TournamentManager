@@ -140,3 +140,20 @@ def join_team_view(request):
 
     # return render(request, "core/friends.html", context)
     return render(request, "join-team.html", context)
+
+@login_required(login_url='core:login')
+def join_team_request_view(request):
+    if request.method == "POST":
+        current_user = request.user
+        account = Account.objects.filter(user=current_user).first()
+        team_id = request.POST.get("team_id")
+        team = Team.objects.filter(id=team_id).first()
+
+        JoinTeamRequest.objects.create(
+            player=account.player, 
+            team=team,
+            status="pending"
+        )
+
+    return redirect("player:join_team")
+    

@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import Player, Account, FriendInvitation, Friend, Discipline, Team
-from .models import TeamPlayer, Tournament, TournamentTeam, Game, JoinTournamentRequest
+from .models import TeamPlayer, Tournament, TournamentTeam, Game, JoinTournamentRequest, JoinTeamRequest
 from .models import StatisticType, Statistic, TeamStateGame, TeamStateTournament
 from .models import TournamentTeamInvitation
 
@@ -48,6 +48,7 @@ admin.site.register(Tournament)
 admin.site.register(TournamentTeam)
 admin.site.register(Game)
 admin.site.register(JoinTournamentRequest)
+admin.site.register(JoinTeamRequest)
 admin.site.register(StatisticType)
 admin.site.register(Statistic)
 admin.site.register(TeamStateGame)
