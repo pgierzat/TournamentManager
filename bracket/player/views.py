@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from core.models import Player, Account
 from core.models import FriendInvitation, Friend, Team, JoinTeamRequest
 from django.db.models import Q
+import random
 
 @login_required(login_url='core:login')
 def create_team_view(request):
@@ -39,10 +40,17 @@ def join_team_view(request):
     user_player = user_account.player
     search_query = request.GET.get("query", "")
     search_results = []
-
-    if search_query and len(search_query) >= 3:
-        try:
-
+    print('query ', search_query)
+    
+    try:
+        if search_query == "":
+            ids = list(Team.objects.values_list('id', flat=True))
+            random_team_ids = random.sample(ids, min(10, len(ids)))
+            matching_teams = Team.objects.filter(
+                id__in = random_team_ids
+            )
+            print("no matching teams", len(matching_teams))
+        else:
             # Search for teams
             matching_teams = Team.objects.filter(
                 Q(name__icontains=search_query) | 
@@ -50,29 +58,29 @@ def join_team_view(request):
             # ).exclude(
             #     id__in=user_teams.values_list('id', flat=True)  # Exclude teams user is member of
             ).distinct()[:10]
+            
 
-            for team in matching_teams:
-                #Finding pending requests 
-                try:
-                    user_pending_requests = JoinTeamRequest.objects.filter(
-                        player=user_player, team=team, status="pending"
-                    ).exists()
-                    print("user pedning status ", user_pending_requests)
-                    status = "pending" if user_pending_requests else "available"
-                    print("status ", status)
-                # except Exception as e:
-                #     print(f"Error retrieving pending requests: {e}")
-                # try:
-                    search_results.append({
-                        "team": team,
-                        "owner": team.owner.user,
-                        "status": status
-                    })
-                except Account.DoesNotExist:
-                    pass
+        for team in matching_teams:
+            #Finding pending requests 
+            try:
+                user_pending_requests = JoinTeamRequest.objects.filter(
+                    player=user_player, team=team, status="pending"
+                ).exists()
+                print("user pedning status ", user_pending_requests)
+                status = "pending" if user_pending_requests else "available"
+                print("status ", status)
+           
+                search_results.append({
+                    "team": team,
+                    "owner": team.owner.user,
+                    "status": status
+                })
+                print('team ', team.name, team.owner.user.username, status)
+            except Account.DoesNotExist:
+                pass
 
-        except Exception as e:
-            messages.error(request, f"Error searching for teams: {e}")
+    except Exception as e:
+        messages.error(request, f"Error searching for teams: {e}")
     
     context = {
         "search_query": search_query,
