@@ -159,6 +159,7 @@
                                                                     <form action="{% url 'player:cancel_join_team_request' %}" method="post" style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="team_id" value="{{ result.team.id }}">
+                                                                        <input type="hidden" name="next" value="{{ request.path }}">
                                                                         <button type="submit" name="cancel-request" class="btn btn-sm btn-secondary">
                                                                             <i class="fas fa-user-plus"></i> Cancel Request
                                                                         </button>
@@ -167,6 +168,7 @@
                                                                     <form action="{% url 'player:join_team_request' %}" method="post" style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="team_id" value="{{ result.team.id }}">
+                                                                        <input type="hidden" name="next" value="{{ request.path }}">
                                                                         <button type="submit" name="cancel-request" class="btn btn-sm btn-primary">
                                                                             <i class="fas fa-user-plus"></i> Join
                                                                         </button>

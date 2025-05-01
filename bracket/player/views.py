@@ -4,8 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer
 from django.db.models import Q
+from django.http import HttpResponse
 import random
 
 @login_required(login_url='core:login')
@@ -94,8 +95,11 @@ def join_team_request_view(request):
     if request.method == "POST":
         user = request.user
         account = Account.objects.filter(user=user).first()
+
         team_id = request.POST.get("team_id")
         team = Team.objects.filter(id=team_id).first()
+
+        next = request.POST.get("next")
 
         JoinTeamRequest.objects.create(
             player=account.player, 
@@ -103,14 +107,18 @@ def join_team_request_view(request):
             status="pending"
         )
 
-    return redirect("player:join_team")
+    return redirect(next)
 
+@login_required(login_url='core:login')
 def cancel_join_team_request_view(request):
     if request.method == "POST":
         user = request.user
         account = Account.objects.filter(user=user).first()
+
         team_id = request.POST.get("team_id")
         team = Team.objects.filter(id=team_id).first()
+
+        next = request.POST.get("next")
         
         pending_request = JoinTeamRequest.objects.filter(
             player=account.player,
@@ -119,5 +127,43 @@ def cancel_join_team_request_view(request):
 
         pending_request.delete()
         
-    return redirect("player:join_team")
+    return redirect(next)
+
+@login_required(login_url='core:login')
+def leave_team(request):
+    return redirect("player:team")
+
+@login_required(login_url='core:login')
+def team_view(request, team_id=None):
+    team = Team.objects.filter(id=team_id).first()
+    if not team:
+        messages.error(request, "Team not found")
+        return redirect("player:join_team")
     
+    user = request.user
+    account = Account.objects.filter(user=user).first()
+    player = account.player
+
+    print(team.owner.id, account.id)
+
+    if team.owner == account:
+        return redirect("player:manage_team")
+
+    if TeamPlayer.objects.filter(player=player, team=team).exists():
+        status = "member"
+    elif JoinTeamRequest.objects.filter(player=player, team=team).exists():
+        status = "pending"
+    else:
+        status = "available"
+
+
+    context ={
+        "team": team,
+        "status": status
+    }
+    print("status", status)
+
+    return render(request, "team.html", context)
+    
+def manage_team_view(request):
+    return HttpResponse("Manage team page")
