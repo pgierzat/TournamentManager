@@ -153,11 +153,11 @@
                                                                     <!-- <form action="" method="post" style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="team_id" value="{{ result.team.id }}"> -->
-                                                                    {% if result.pending_status == "pending" %}
+                                                                    {% if result.status == "pending" %}
                                                                     <form action="{% url 'player:cancel_join_team_request' %}" method="post" style="display:inline;">
                                                                         {% csrf_token %}
                                                                         <input type="hidden" name="team_id" value="{{ result.team.id }}">
-                                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-primary">
+                                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-secondary">
                                                                             <i class="fas fa-user-plus"></i> Cancel Request
                                                                         </button>
                                                                     </form>
