@@ -156,10 +156,19 @@ def team_view(request, team_id=None):
     else:
         status = "available"
 
+    team_players = list(TeamPlayer.objects.filter(team_id=team_id).all())
+
+    for player in team_players:
+        if player.role == "owner":
+            owner = player
+
+    team_players.remove(owner)
+    team_players = [owner] + team_players
 
     context ={
         "team": team,
-        "status": status
+        "status": status,
+        "team_players": team_players
     }
     print("status", status)
 
