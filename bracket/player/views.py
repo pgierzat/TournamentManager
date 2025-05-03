@@ -4,10 +4,16 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer
 from django.db.models import Q
+from django.http import HttpResponse
+from django.urls import reverse
+from player.forms import TeamRoleForm
+from player.services import change_team_role
+from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
+import random
 
-
+@login_required(login_url='core:login')
 def create_team_view(request):
     if request.method == "POST":
         name = request.POST.get("inputTeamName")
@@ -31,3 +37,202 @@ def create_team_view(request):
             messages.error(request, f"An error occurred: {str(e)}")
 
     return render(request, "create-team.html")
+
+@login_required(login_url='core:login')
+def join_team_view(request):
+    current_user = request.user
+    user_account = Account.objects.filter(user=current_user).first()
+    user_player = user_account.player
+    search_query = request.GET.get("query", "")
+    search_results = []
+    print('query ', search_query)
+    
+    try:
+        if search_query == "":
+            ids = list(Team.objects.values_list('id', flat=True))
+            random_team_ids = random.sample(ids, min(10, len(ids)))
+            matching_teams = Team.objects.filter(
+                id__in = random_team_ids
+            )
+            print("no matching teams", len(matching_teams))
+        else:
+            # Search for teams
+            matching_teams = Team.objects.filter(
+                Q(name__icontains=search_query) | 
+                Q(owner__user__username__icontains=search_query)
+            # ).exclude(
+            #     id__in=user_teams.values_list('id', flat=True)  # Exclude teams user is member of
+            ).distinct()[:10]
+            
+
+        for team in matching_teams:
+            #Finding pending requests 
+            try:
+                user_pending_requests = JoinTeamRequest.objects.filter(
+                    player=user_player, team=team, status="pending"
+                ).exists()
+                print("user pedning status ", user_pending_requests)
+                status = "pending" if user_pending_requests else "available"
+                print("status ", status)
+           
+                search_results.append({
+                    "team": team,
+                    "owner": team.owner.user,
+                    "status": status
+                })
+                print('team ', team.name, team.owner.user.username, status)
+            except Account.DoesNotExist:
+                pass
+
+    except Exception as e:
+        messages.error(request, f"Error searching for teams: {e}")
+    
+    context = {
+        "search_query": search_query,
+        "search_results": search_results,
+    }
+
+    return render(request, "join-team.html", context)
+
+@login_required(login_url='core:login')
+def join_team_request_view(request):
+    if request.method == "POST":
+        user = request.user
+        account = Account.objects.filter(user=user).first()
+
+        team_id = request.POST.get("team_id")
+        team = Team.objects.filter(id=team_id).first()
+
+        next = request.POST.get("next")
+
+        JoinTeamRequest.objects.create(
+            player=account.player, 
+            team=team,
+            status="pending"
+        )
+
+    return redirect(next)
+
+@login_required(login_url='core:login')
+def cancel_join_team_request_view(request):
+    if request.method == "POST":
+        user = request.user
+        account = Account.objects.filter(user=user).first()
+
+        team_id = request.POST.get("team_id")
+        team = Team.objects.filter(id=team_id).first()
+
+        next = request.POST.get("next")
+        
+        pending_request = JoinTeamRequest.objects.filter(
+            player=account.player,
+            team=team
+        )
+
+        pending_request.delete()
+        
+    return redirect(next)
+
+@login_required(login_url='core:login')
+def leave_team(request):
+    return redirect("player:team")
+
+@login_required(login_url='core:login')
+def team_view(request, team_id=None):
+    team = Team.objects.filter(id=team_id).first()
+    if not team:
+        messages.error(request, "Team not found")
+        return redirect("player:join_team")
+    
+    user = request.user
+    account = Account.objects.filter(user=user).first()
+    player = account.player
+
+    if team.owner == account:
+        return redirect(reverse("player:manage_team", args=[team_id]))
+
+    if TeamPlayer.objects.filter(player=player, team=team).exists():
+        status = "member"
+    elif JoinTeamRequest.objects.filter(player=player, team=team).exists():
+        status = "pending"
+    else:
+        status = "available"
+
+    team_players = list(TeamPlayer.objects.filter(team_id=team_id).all())
+
+    for player in team_players:
+        if player.role == "owner":
+            owner = player
+
+    try:        
+        team_players.remove(owner)
+        team_players = [owner] + team_players
+    except ValueError: 
+        messages.error(request, "Team without owner")
+        return redirect("core:index")
+
+    context ={
+        "team": team,
+        "status": status,
+        "team_players": team_players
+    }
+
+    return render(request, "team.html", context)
+
+@login_required(login_url='core:login')    
+def manage_team_view(request, team_id=None):
+    team = Team.objects.filter(id=team_id).first()
+    if not team:
+        messages.error(request, "Team not found")
+        return redirect("core:index")
+    
+    user = request.user
+    account = Account.objects.filter(user=user).first()
+
+    print("team owner", team.owner.id)
+    print("account", account.id)
+    if team.owner != account:
+        print("checked that user is not owner")
+        return redirect(reverse("player:team", args=[team_id]))
+    print("user is owner")
+    
+    if request.method == "POST":
+        player_id = request.POST.get("player_id")
+        new_role = request.POST.get("role")
+
+        player_account = Account.objects.filter(player__id = player_id).first()
+
+        try:
+            change_team_role(team_id, player_account.id, new_role)
+        except VirtualPlayerCannotBeOwner as e:
+            messages.error(e)
+        except VirtualPlayerCannotBeManager as e:
+            messages.error(e)
+        finally:
+            return redirect(reverse("player:manage_team", args=[team_id]))
+        
+    team_players = list(TeamPlayer.objects.filter(team_id=team_id).order_by("date_joined").all())
+
+    for team_player in team_players:
+        if team_player.role == "owner":
+            owner = team_player
+        team_player.form = TeamRoleForm(role=team_player.role, player_id=team_player.player.id)
+
+
+    try:        
+        team_players.remove(owner)
+        team_players = [owner] + team_players
+    except: 
+        messages.error(request, "Team without owner")
+        return redirect("core:index")
+    
+
+    context = {
+        "team": team,
+        "team_players": team_players
+    }
+
+    return render(request, "manage-team.html", context)
+
+def leave_team_view(request):
+    return HttpResponse("<h1>Leave Team</h1>")

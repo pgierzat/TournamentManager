@@ -128,219 +128,224 @@
         </div>
         <div id="layoutSidenav_content">
             <main>
-                <div class="container-fluid px-4">
-                    <h1 class="mt-4">Player Profile</h1>
-                    <ol class="breadcrumb mb-4">
-                        <li class="breadcrumb-item"><a href="{% url 'core:index' %}">Dashboard</a></li>
-                        <li class="breadcrumb-item active">Profile</li>
-                    </ol>
-
-                    <div class="row">
-                        <!-- Left Column - User Info & Friend Request -->
-                        <div class="col-xl-4">
-                            <div class="card mb-4">
-                                <div class="card-header d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <i class="fas fa-user me-1"></i>
-                                        Player Information
-                                    </div>
-                                    <div>
-                                        {% if not is_own_profile and not is_friend %}
-                                        <button class="btn btn-primary btn-sm" id="sendFriendRequest">
-                                            <i class="fas fa-user-plus"></i> Add Friend
-                                        </button>
-                                        {% elif not is_own_profile %}
-                                        <span class="badge bg-success">Friends</span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                                <div class="card-body text-center">
-                                    <div class="avatar-circle mb-3 mx-auto">
-                                        <!-- <span class="initials">{{ profile_user.first_name|first }}{{
-                                            profile_user.last_name|first }}</span> -->
-                                    </div>
-                                    <h3 class="mb-0">{{ profile_user.get_full_name }}</h3>
-                                    <div class="text-muted small">@{{ profile_user.username }}</div>
-
-                                    <hr>
-
-                                    <div class="text-start">
-                                        <p><strong>Nick:</strong> {{ player.nick }}</p>
-                                        <p><strong>Joined:</strong> {{ profile_user.date_joined|date:"F d, Y" }}</p>
-                                        {% if is_own_profile %}
-                                        <p><strong>Email:</strong> {{ profile_user.email }}</p>
-                                        {% endif %}
-                                    </div>
-
-                                    {% if is_own_profile %}
-                                    <div class="mt-4">
-                                        <a href="#" class="btn btn-outline-primary btn-sm">Edit Profile</a>
-                                    </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-
-                            <!-- Friend Request Section -->
-                            {% if not is_own_profile and not is_friend %}
-                            <div class="card mb-4">
+                <div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-10">
+                            <div class="card shadow-lg border-0 rounded-lg mt-5">
                                 <div class="card-header">
-                                    <i class="fas fa-paper-plane me-1"></i>
-                                    Send Friend Request
-                                </div>
-                            </div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Middle Column - Stats & Disciplines -->
-                        <div class="col-xl-4">
-                            <!-- Player Stats Summary -->
-                            <div class="card mb-4">
-                                <div class="card-header">
-                                    <i class="fas fa-chart-bar me-1"></i>
-                                    Player Statistics
+                                    <h3 class="text-center font-weight-light my-4">Friends</h3>
                                 </div>
                                 <div class="card-body">
                                     <div class="row">
-                                        <div class="col-6 text-center mb-4">
-                                            <div class="h1 mb-0">{{ wins|default:"0" }}</div>
-                                            <div class="small text-muted">Wins</div>
-                                        </div>
-                                        <div class="col-6 text-center mb-4">
-                                            <div class="h1 mb-0">{{ losses|default:"0" }}</div>
-                                            <div class="small text-muted">Losses</div>
-                                        </div>
-                                        <div class="col-6 text-center">
-                                            <div class="h1 mb-0">{{ tournaments_played|default:"0" }}</div>
-                                            <div class="small text-muted">Tournaments</div>
-                                        </div>
-                                        <div class="col-6 text-center">
-                                            <div class="h1 mb-0">{{ win_percentage|default:"0" }}%</div>
-                                            <div class="small text-muted">Win Rate</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                                        <!-- Left Column - User Info & Friend Request -->
+                                        <div class="col-xl-4">
+                                            <div class="card mb-4">
+                                                <div class="card-header d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <i class="fas fa-user me-1"></i>
+                                                        Player Information
+                                                    </div>
+                                                    <div>
+                                                        {% if not is_own_profile and not is_friend %}
+                                                        <button class="btn btn-primary btn-sm" id="sendFriendRequest">
+                                                            <i class="fas fa-user-plus"></i> Add Friend
+                                                        </button>
+                                                        {% elif not is_own_profile %}
+                                                        <span class="badge bg-success">Friends</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <div class="avatar-circle mb-3 mx-auto">
+                                                        <!-- <span class="initials">{{ profile_user.first_name|first }}{{
+                                                            profile_user.last_name|first }}</span> -->
+                                                    </div>
+                                                    <h3 class="mb-0">{{ profile_user.get_full_name }}</h3>
+                                                    <div class="text-muted small">@{{ profile_user.username }}</div>
 
-                            <!-- Most Played Disciplines -->
-                            <div class="card mb-4">
-                                <div class="card-header">
-                                    <i class="fas fa-gamepad me-1"></i>
-                                    Most Played Disciplines
-                                </div>
-                                <div class="card-body">
-                                    {% if disciplines %}
-                                    <div class="list-group">
-                                        {% for discipline in disciplines %}
-                                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <i class="fas fa-trophy text-warning me-2"></i>
-                                                {{ discipline.name }}
-                                            </div>
-                                            <span class="badge bg-primary rounded-pill">{{ discipline.count }}
-                                                games</span>
-                                        </div>
-                                        {% endfor %}
-                                    </div>
-                                    {% else %}
-                                    <div class="text-center text-muted py-4">
-                                        <i class="fas fa-gamepad fa-3x mb-3"></i>
-                                        <p>No disciplines played yet</p>
-                                    </div>
-                                    {% endif %}
-                                </div>
-                            </div>
+                                                    <hr>
 
-                            <!-- Recent Activity -->
-                            <div class="card mb-4">
-                                <div class="card-header">
-                                    <i class="fas fa-history me-1"></i>
-                                    Recent Activity
-                                </div>
-                                <div class="card-body">
-                                    {% if activities %}
-                                    <div class="timeline">
-                                        {% for activity in activities %}
-                                        <div class="timeline-item">
-                                            <div class="timeline-marker"></div>
-                                            <div class="timeline-content">
-                                                <h5 class="timeline-title">{{ activity.title }}</h5>
-                                                <p>{{ activity.description }}</p>
-                                                <p class="text-muted small">{{ activity.date|date:"M d, Y" }}</p>
+                                                    <div class="text-start">
+                                                        <p><strong>Nick:</strong> {{ player.nick }}</p>
+                                                        <p><strong>Joined:</strong> {{ profile_user.date_joined|date:"F d, Y" }}</p>
+                                                        {% if is_own_profile %}
+                                                        <p><strong>Email:</strong> {{ profile_user.email }}</p>
+                                                        {% endif %}
+                                                    </div>
+
+                                                    {% if is_own_profile %}
+                                                    <div class="mt-4">
+                                                        <a href="#" class="btn btn-outline-primary btn-sm">Edit Profile</a>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+
+                                            <!-- Friend Request Section -->
+                                            {% if not is_own_profile and not is_friend %}
+                                            <div class="card mb-4">
+                                                <div class="card-header">
+                                                    <i class="fas fa-paper-plane me-1"></i>
+                                                    Send Friend Request
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- Middle Column - Stats & Disciplines -->
+                                        <div class="col-xl-4">
+                                            <!-- Player Stats Summary -->
+                                            <div class="card mb-4">
+                                                <div class="card-header">
+                                                    <i class="fas fa-chart-bar me-1"></i>
+                                                    Player Statistics
+                                                </div>
+                                                <div class="card-body">
+                                                    <div class="row">
+                                                        <div class="col-6 text-center mb-4">
+                                                            <div class="h1 mb-0">{{ wins|default:"0" }}</div>
+                                                            <div class="small text-muted">Wins</div>
+                                                        </div>
+                                                        <div class="col-6 text-center mb-4">
+                                                            <div class="h1 mb-0">{{ losses|default:"0" }}</div>
+                                                            <div class="small text-muted">Losses</div>
+                                                        </div>
+                                                        <div class="col-6 text-center">
+                                                            <div class="h1 mb-0">{{ tournaments_played|default:"0" }}</div>
+                                                            <div class="small text-muted">Tournaments</div>
+                                                        </div>
+                                                        <div class="col-6 text-center">
+                                                            <div class="h1 mb-0">{{ win_percentage|default:"0" }}%</div>
+                                                            <div class="small text-muted">Win Rate</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Most Played Disciplines -->
+                                            <div class="card mb-4">
+                                                <div class="card-header">
+                                                    <i class="fas fa-gamepad me-1"></i>
+                                                    Most Played Disciplines
+                                                </div>
+                                                <div class="card-body">
+                                                    {% if disciplines %}
+                                                    <div class="list-group">
+                                                        {% for discipline in disciplines %}
+                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                            <div>
+                                                                <i class="fas fa-trophy text-warning me-2"></i>
+                                                                {{ discipline.name }}
+                                                            </div>
+                                                            <span class="badge bg-primary rounded-pill">{{ discipline.count }}
+                                                                games</span>
+                                                        </div>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% else %}
+                                                    <div class="text-center text-muted py-4">
+                                                        <i class="fas fa-gamepad fa-3x mb-3"></i>
+                                                        <p>No disciplines played yet</p>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+
+                                            <!-- Recent Activity -->
+                                            <div class="card mb-4">
+                                                <div class="card-header">
+                                                    <i class="fas fa-history me-1"></i>
+                                                    Recent Activity
+                                                </div>
+                                                <div class="card-body">
+                                                    {% if activities %}
+                                                    <div class="timeline">
+                                                        {% for activity in activities %}
+                                                        <div class="timeline-item">
+                                                            <div class="timeline-marker"></div>
+                                                            <div class="timeline-content">
+                                                                <h5 class="timeline-title">{{ activity.title }}</h5>
+                                                                <p>{{ activity.description }}</p>
+                                                                <p class="text-muted small">{{ activity.date|date:"M d, Y" }}</p>
+                                                            </div>
+                                                        </div>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% else %}
+                                                    <div class="text-center text-muted py-4">
+                                                        <i class="fas fa-history fa-3x mb-3"></i>
+                                                        <p>No recent activity</p>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
                                             </div>
                                         </div>
-                                        {% endfor %}
-                                    </div>
-                                    {% else %}
-                                    <div class="text-center text-muted py-4">
-                                        <i class="fas fa-history fa-3x mb-3"></i>
-                                        <p>No recent activity</p>
-                                    </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- Right Column - Teams & Achievements -->
-                        <div class="col-xl-4">
-                            <!-- Teams List -->
-                            <div class="card mb-4">
-                                <div class="card-header">
-                                    <i class="fas fa-users me-1"></i>
-                                    Teams
-                                </div>
-                                <div class="card-body">
-                                    {% if teams %}
-                                    <div class="list-group">
-                                        {% for team in teams %}
-                                        <a href="#" class="list-group-item list-group-item-action">
-                                            <div class="d-flex w-100 justify-content-between align-items-center">
-                                                <h6 class="mb-1">{{ team.name }}</h6>
-                                                <span class="badge bg-secondary">{{ team.role }}</span>
+                                        <!-- Right Column - Teams & Achievements -->
+                                        <div class="col-xl-4">
+                                            <!-- Teams List -->
+                                            <div class="card mb-4">
+                                                <div class="card-header">
+                                                    <i class="fas fa-users me-1"></i>
+                                                    Teams
+                                                </div>
+                                                <div class="card-body">
+                                                    {% if teams %}
+                                                    <div class="list-group">
+                                                        {% for team in teams %}
+                                                        <a href="#" class="list-group-item list-group-item-action">
+                                                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                                                <h6 class="mb-1">{{ team.name }}</h6>
+                                                                <span class="badge bg-secondary">{{ team.role }}</span>
+                                                            </div>
+                                                            <p class="mb-1 small">{{ team.description|truncatechars:50 }}</p>
+                                                            <div class="small d-flex justify-content-between align-items-center">
+                                                                <span>{{ team.member_count }} members</span>
+                                                                <span>{{ team.discipline }}</span>
+                                                            </div>
+                                                        </a>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% else %}
+                                                    <div class="text-center text-muted py-4">
+                                                        <i class="fas fa-users fa-3x mb-3"></i>
+                                                        <p>No teams joined yet</p>
+                                                        {% if is_own_profile %}
+                                                        <a href="#" class="btn btn-outline-primary btn-sm">Join a Team</a>
+                                                        {% endif %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
                                             </div>
-                                            <p class="mb-1 small">{{ team.description|truncatechars:50 }}</p>
-                                            <div class="small d-flex justify-content-between align-items-center">
-                                                <span>{{ team.member_count }} members</span>
-                                                <span>{{ team.discipline }}</span>
-                                            </div>
-                                        </a>
-                                        {% endfor %}
-                                    </div>
-                                    {% else %}
-                                    <div class="text-center text-muted py-4">
-                                        <i class="fas fa-users fa-3x mb-3"></i>
-                                        <p>No teams joined yet</p>
-                                        {% if is_own_profile %}
-                                        <a href="#" class="btn btn-outline-primary btn-sm">Join a Team</a>
-                                        {% endif %}
-                                    </div>
-                                    {% endif %}
-                                </div>
-                            </div>
 
-                            <!-- Achievements -->
-                            <div class="card mb-4">
-                                <div class="card-header">
-                                    <i class="fas fa-medal me-1"></i>
-                                    Achievements
-                                </div>
-                                <div class="card-body">
-                                    {% if achievements %}
-                                    <div class="row">
-                                        {% for achievement in achievements %}
-                                        <div class="col-4 text-center mb-3">
-                                            <div class="achievement-badge mb-2 mx-auto">
-                                                <i class="{{ achievement.icon }}"></i>
+                                            <!-- Achievements -->
+                                            <div class="card mb-4">
+                                                <div class="card-header">
+                                                    <i class="fas fa-medal me-1"></i>
+                                                    Achievements
+                                                </div>
+                                                <div class="card-body">
+                                                    {% if achievements %}
+                                                    <div class="row">
+                                                        {% for achievement in achievements %}
+                                                        <div class="col-4 text-center mb-3">
+                                                            <div class="achievement-badge mb-2 mx-auto">
+                                                                <i class="{{ achievement.icon }}"></i>
+                                                            </div>
+                                                            <div class="small">{{ achievement.name }}</div>
+                                                        </div>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% else %}
+                                                    <div class="text-center text-muted py-4">
+                                                        <i class="fas fa-medal fa-3x mb-3"></i>
+                                                        <p>No achievements earned yet</p>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
                                             </div>
-                                            <div class="small">{{ achievement.name }}</div>
                                         </div>
-                                        {% endfor %}
                                     </div>
-                                    {% else %}
-                                    <div class="text-center text-muted py-4">
-                                        <i class="fas fa-medal fa-3x mb-3"></i>
-                                        <p>No achievements earned yet</p>
-                                    </div>
-                                    {% endif %}
                                 </div>
                             </div>
                         </div>
