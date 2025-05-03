@@ -140,21 +140,6 @@
                                         <!-- Left Column - User Info & Friend Request -->
                                         <div class="col-xl-4">
                                             <div class="card mb-4">
-                                                <!-- <div class="card-header d-flex justify-content-between align-items-center">
-                                                    <div>
-                                                        <i class="fas fa-user me-1"></i>
-                                                        Player Information
-                                                    </div>
-                                                    <div>
-                                                        {% if not is_own_profile and not is_friend %}
-                                                        <button class="btn btn-primary btn-sm" id="sendFriendRequest">
-                                                            <i class="fas fa-user-plus"></i> Add Friend
-                                                        </button>
-                                                        {% elif not is_own_profile %}
-                                                        <span class="badge bg-success">Friends</span>
-                                                        {% endif %}
-                                                    </div>
-                                                </div> -->
                                                 <div class="card-body text-center">
                                                     <div class="avatar-circle mb-3 mx-auto">
                                                         <!-- <span class="initials">{{ profile_user.first_name|first }}{{
@@ -172,7 +157,7 @@
                                                     <form action="{% url 'player:leave_team' %}" method="post" style="display:inline;">
                                                         {% csrf_token %}
                                                         <input type="hidden" name="team_id" value="{{ result.team.id }}">
-                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-secondary">
+                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-danger">
                                                             <i class="fas fa-user-plus"></i> Leave Team
                                                         </button>
                                                     </form>
@@ -208,7 +193,7 @@
                                                     Players
                                                 </div>
                                                 <div class="card-body">
-                                                    <!-- Search results -->
+                                                    <!-- Players -->
                                                     <div class="table-responsive">
                                                         <table class="table table-bordered">
                                                             <thead>

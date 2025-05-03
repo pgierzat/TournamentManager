@@ -7,6 +7,10 @@ from core.models import Player, Account
 from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer
 from django.db.models import Q
 from django.http import HttpResponse
+from django.urls import reverse
+from player.forms import TeamRoleForm
+from player.services import change_team_role
+from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 import random
 
 @login_required(login_url='core:login')
@@ -144,10 +148,8 @@ def team_view(request, team_id=None):
     account = Account.objects.filter(user=user).first()
     player = account.player
 
-    print(team.owner.id, account.id)
-
     if team.owner == account:
-        return redirect("player:manage_team")
+        return redirect(reverse("player:manage_team", args=[team_id]))
 
     if TeamPlayer.objects.filter(player=player, team=team).exists():
         status = "member"
@@ -162,17 +164,75 @@ def team_view(request, team_id=None):
         if player.role == "owner":
             owner = player
 
-    team_players.remove(owner)
-    team_players = [owner] + team_players
+    try:        
+        team_players.remove(owner)
+        team_players = [owner] + team_players
+    except ValueError: 
+        messages.error(request, "Team without owner")
+        return redirect("core:index")
 
     context ={
         "team": team,
         "status": status,
         "team_players": team_players
     }
-    print("status", status)
 
     return render(request, "team.html", context)
+
+@login_required(login_url='core:login')    
+def manage_team_view(request, team_id=None):
+    team = Team.objects.filter(id=team_id).first()
+    if not team:
+        messages.error(request, "Team not found")
+        return redirect("core:index")
     
-def manage_team_view(request):
-    return HttpResponse("Manage team page")
+    user = request.user
+    account = Account.objects.filter(user=user).first()
+
+    print("team owner", team.owner.id)
+    print("account", account.id)
+    if team.owner != account:
+        print("checked that user is not owner")
+        return redirect(reverse("player:team", args=[team_id]))
+    print("user is owner")
+    
+    if request.method == "POST":
+        player_id = request.POST.get("player_id")
+        new_role = request.POST.get("role")
+
+        player_account = Account.objects.filter(player__id = player_id).first()
+
+        try:
+            change_team_role(team_id, player_account.id, new_role)
+        except VirtualPlayerCannotBeOwner as e:
+            messages.error(e)
+        except VirtualPlayerCannotBeManager as e:
+            messages.error(e)
+        finally:
+            return redirect(reverse("player:manage_team", args=[team_id]))
+        
+    team_players = list(TeamPlayer.objects.filter(team_id=team_id).order_by("date_joined").all())
+
+    for team_player in team_players:
+        if team_player.role == "owner":
+            owner = team_player
+        team_player.form = TeamRoleForm(role=team_player.role, player_id=team_player.player.id)
+
+
+    try:        
+        team_players.remove(owner)
+        team_players = [owner] + team_players
+    except: 
+        messages.error(request, "Team without owner")
+        return redirect("core:index")
+    
+
+    context = {
+        "team": team,
+        "team_players": team_players
+    }
+
+    return render(request, "manage-team.html", context)
+
+def leave_team_view(request):
+    return HttpResponse("<h1>Leave Team</h1>")

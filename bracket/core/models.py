@@ -89,6 +89,11 @@ class Team(models.Model):
 
 
 class TeamPlayer(models.Model):
+    TEAM_ROLES = [
+        ("owner", "Owner"),
+        ("manager", "Manager"),
+        ("member", "Member"),
+    ]
     id = models.AutoField(primary_key=True, db_column="idTeamPlayer")
     player = models.ForeignKey(
         Player,
@@ -99,7 +104,13 @@ class TeamPlayer(models.Model):
     team = models.ForeignKey(
         Team, on_delete=models.CASCADE, related_name="players", db_column="idTeam"
     )
-    role = models.CharField(max_length=50, db_column="role")
+    role = models.CharField(
+        max_length=50, 
+        db_column="role", 
+        choices=TEAM_ROLES
+        )
+    
+    date_joined = models.DateTimeField(auto_now_add=True, db_column="dateJoined")
 
     class Meta:
         db_table = "team_players"

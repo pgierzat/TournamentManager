@@ -148,7 +148,7 @@
                                                         <tbody>
                                                             {% for result in search_results %}
                                                             <tr>
-                                                                <td>{{ result.team.name }}</td>
+                                                                <td><a class="team-link" href="{% url 'player:team' result.team.id %}">{{ result.team.name }}</a></td>
                                                                 <td>{{ result.owner }}</td>
                                                                 <td>
                                                                     <!-- <span class="badge bg-warning text-dark">Request Pending</span> -->

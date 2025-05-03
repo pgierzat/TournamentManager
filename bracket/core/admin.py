@@ -39,11 +39,17 @@ class AccountAdmin(admin.ModelAdmin):
     get_last_name.short_description = "Last Name"
 
 
+@admin.register(TeamPlayer)
+class TeamPlayerAdmin(admin.ModelAdmin):
+    list_display = ('id', 'player', 'team', 'role', 'date_joined')
+    list_filter = ('role', 'team', 'date_joined')
+    search_fields = ('player__nick', 'team__name')
+    readonly_fields = ('date_joined',) 
+
 admin.site.register(FriendInvitation)
 admin.site.register(Friend)
 admin.site.register(Discipline)
 admin.site.register(Team)
-admin.site.register(TeamPlayer)
 admin.site.register(Tournament)
 admin.site.register(TournamentTeam)
 admin.site.register(Game)
