@@ -11291,7 +11291,16 @@ body {
 
 /* My styles */
 
-.link-footer{
+.link-footer {
   text-decoration: none;
   color: white;
+}
+
+.team-link {
+  text-decoration: none;
+  color: black;
+}
+
+.team-link:hover {
+  color: var(--bs-primary);
 }

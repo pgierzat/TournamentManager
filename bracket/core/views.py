@@ -10,7 +10,6 @@ from django.db.models import Q
 
 def index(request):
     return render(request, "core/index.html")
-    return render(request, "core/index.html")
 
 
 def login_view(request):
@@ -83,7 +82,7 @@ def register_view(request):
     return render(request, "core/register.html")
 
 
-@login_required
+@login_required(login_url='core:login')
 def profile_view(request, user_id=None):
     if user_id is None:
         profile_user = request.user
@@ -125,7 +124,7 @@ def profile_view(request, user_id=None):
     return render(request, "core/profile.html", context)
 
 
-@login_required
+@login_required(login_url='core:login')
 def friends_view(request):
     """
     View for displaying friends, friend requests, and handling friend searches
@@ -352,14 +351,14 @@ def send_friend_request(request):
 
     return redirect("core:friends")
 
-
+@login_required(login_url='core:login')
 def players_view(request):
     return render(request, "core/players.html")
 
-
+@login_required(login_url='core:login')
 def tournaments_view(request):
     return render(request, "core/tournaments.html")
 
-
+@login_required(login_url='core:login')
 def teams_view(request):
     return render(request, "core/teams.html")
