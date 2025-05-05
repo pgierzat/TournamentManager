@@ -238,7 +238,6 @@ def accept_join_team_request_view(request):
     if request.method == "POST":
         join_request_id = request.POST.get("request_id")
         next_url = request.POST.get("next")
-        print(next_url)
 
         join_request = JoinTeamRequest.objects.filter(id=join_request_id).first()
         if join_request.team.owner.user != request.user:
@@ -256,6 +255,28 @@ def accept_join_team_request_view(request):
             messages.success(request, f"Player {join_request.player.nick} added to your team")
         except Exception as e:
             messages.error(request, f"Error accepting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
+
+@login_required(login_url='core:login')   
+def reject_join_team_request_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+
+        join_request = JoinTeamRequest.objects.filter(id=join_request_id).first()
+        if join_request.team.owner.user != request.user:
+            messages.error(request, "You don't haver permission to reject this request")
+            return redirect("core:index")
+        
+        try:
+            join_request.delete()
+
+            messages.error(request, f"{join_request.player.nick}'s join request rejected")
+        except Exception as e:
+            messages.error(request, f"Error rejecting request: {str(e)}")
         
         return redirect(next_url if next_url else "core:index")
     
