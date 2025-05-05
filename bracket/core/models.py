@@ -107,7 +107,8 @@ class TeamPlayer(models.Model):
     role = models.CharField(
         max_length=50, 
         db_column="role", 
-        choices=TEAM_ROLES
+        choices=TEAM_ROLES,
+        default="member"
         )
     
     date_joined = models.DateTimeField(auto_now_add=True, db_column="dateJoined")

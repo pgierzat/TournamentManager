@@ -134,10 +134,6 @@ def cancel_join_team_request_view(request):
     return redirect(next)
 
 @login_required(login_url='core:login')
-def leave_team(request):
-    return redirect("player:team")
-
-@login_required(login_url='core:login')
 def team_view(request, team_id=None):
     team = Team.objects.filter(id=team_id).first()
     if not team:
@@ -236,6 +232,34 @@ def manage_team_view(request, team_id=None):
     }
 
     return render(request, "manage-team.html", context)
+
+@login_required(login_url='core:login')   
+def accept_join_team_request_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+        print(next_url)
+
+        join_request = JoinTeamRequest.objects.filter(id=join_request_id).first()
+        if join_request.team.owner.user != request.user:
+            messages.error(request, "You don't haver permission to accept this request")
+            return redirect("core:index")
+        
+        try:
+            TeamPlayer.objects.create(
+                team=join_request.team,
+                player=join_request.player
+                )
+            
+            join_request.delete()
+
+            messages.success(request, f"Player {join_request.player.nick} added to your team")
+        except Exception as e:
+            messages.error(request, f"Error accepting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
 
 def leave_team_view(request):
     return HttpResponse("<h1>Leave Team</h1>")

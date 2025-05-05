@@ -11,5 +11,6 @@ urlpatterns = [
     path("leave-team/", views.leave_team_view, name="leave_team"),
     path("join-team-request/", views.join_team_request_view, name="join_team_request"),
     path("cancel-join-team-request/", views.cancel_join_team_request_view, name="cancel_join_team_request"),
+    path("accept-join-team-request/", views.accept_join_team_request_view, name="accept_join_team_request"),
     path("leave_team/", views.cancel_join_team_request_view, name="cancel_join_team_request"),
 ]

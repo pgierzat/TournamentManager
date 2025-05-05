@@ -136,6 +136,16 @@
                                     <h3 class="text-center font-weight-light my-4">Team Name</h3>
                                 </div>
                                 <div class="card-body">
+                                    {% if messages %}
+                                            {% for message in messages %}
+                                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show"
+                                                role="alert">
+                                                {{ message }}
+                                                <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                                    aria-label="Close"></button>
+                                            </div>
+                                            {% endfor %}
+                                            {% endif %}
                                     <div class="card mb-4">
                                         <!-- players -->
                                         <div class="card-header">
@@ -192,15 +202,17 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {% for request in join_requests %}
+                                                        {% for join_request in join_requests %}
                                                         <tr>
-                                                            <td>{{ request.player.nick }}</td>
+                                                            <td>{{ join_request.player.nick }}</td>
                                                             <td>
-                                                                <form action="#" method="post"
+                                                                <form action="{% url 'player:accept_join_team_request' %}" method="post"
                                                                     style="display:inline;">
                                                                     {% csrf_token %}
                                                                     <input type="hidden" name="request_id"
-                                                                        value="{{ request.id }}">
+                                                                        value="{{ join_request.id }}">
+                                                                    <input type="hidden" name="next" 
+                                                                        value="{{ request.get_full_path }}">
                                                                     <button type="submit" name="accept_request"
                                                                         class="btn btn-sm btn-success">
                                                                         <i class="fas fa-check"></i> Accept
@@ -210,7 +222,7 @@
                                                                     style="display:inline;">
                                                                     {% csrf_token %}
                                                                     <input type="hidden" name="request_id"
-                                                                        value="{{ request.id }}">
+                                                                        value="{{ join_request.id }}">
                                                                     <button type="submit" name="reject_request"
                                                                         class="btn btn-sm btn-danger">
                                                                         <i class="fas fa-times"></i> Reject
