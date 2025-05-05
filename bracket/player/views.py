@@ -45,7 +45,8 @@ def join_team_view(request):
     user_player = user_account.player
     search_query = request.GET.get("query", "")
     search_results = []
-    print('query ', search_query)
+
+    user_teams = TeamPlayer.objects.filter(player=user_player).values_list("team", flat=True)
     
     try:
         if search_query == "":
@@ -53,15 +54,17 @@ def join_team_view(request):
             random_team_ids = random.sample(ids, min(10, len(ids)))
             matching_teams = Team.objects.filter(
                 id__in = random_team_ids
-            )
-            print("no matching teams", len(matching_teams))
+            ).exclude(
+                id__in=user_teams
+            ).distinct()[:10]
+            
         else:
             # Search for teams
             matching_teams = Team.objects.filter(
                 Q(name__icontains=search_query) | 
                 Q(owner__user__username__icontains=search_query)
-            # ).exclude(
-            #     id__in=user_teams.values_list('id', flat=True)  # Exclude teams user is member of
+            ).exclude(
+                id__in=user_teams
             ).distinct()[:10]
             
 
@@ -132,10 +135,6 @@ def cancel_join_team_request_view(request):
         pending_request.delete()
         
     return redirect(next)
-
-@login_required(login_url='core:login')
-def leave_team(request):
-    return redirect("player:team")
 
 @login_required(login_url='core:login')
 def team_view(request, team_id=None):
@@ -226,13 +225,65 @@ def manage_team_view(request, team_id=None):
         messages.error(request, "Team without owner")
         return redirect("core:index")
     
+    join_requests = JoinTeamRequest.objects.filter(team=team).all()
+    
 
     context = {
         "team": team,
-        "team_players": team_players
+        "team_players": team_players,
+        "join_requests": join_requests
     }
 
     return render(request, "manage-team.html", context)
+
+@login_required(login_url='core:login')   
+def accept_join_team_request_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+
+        join_request = JoinTeamRequest.objects.filter(id=join_request_id).first()
+        if join_request.team.owner.user != request.user:
+            messages.error(request, "You don't haver permission to accept this request")
+            return redirect("core:index")
+        
+        try:
+            TeamPlayer.objects.create(
+                team=join_request.team,
+                player=join_request.player
+                )
+            
+            join_request.delete()
+
+            messages.success(request, f"Player {join_request.player.nick} added to your team")
+        except Exception as e:
+            messages.error(request, f"Error accepting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
+
+@login_required(login_url='core:login')   
+def reject_join_team_request_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+
+        join_request = JoinTeamRequest.objects.filter(id=join_request_id).first()
+        if join_request.team.owner.user != request.user:
+            messages.error(request, "You don't haver permission to reject this request")
+            return redirect("core:index")
+        
+        try:
+            join_request.delete()
+
+            messages.error(request, f"{join_request.player.nick}'s join request rejected")
+        except Exception as e:
+            messages.error(request, f"Error rejecting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
 
 def leave_team_view(request):
     return HttpResponse("<h1>Leave Team</h1>")
