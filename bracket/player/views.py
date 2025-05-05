@@ -45,7 +45,8 @@ def join_team_view(request):
     user_player = user_account.player
     search_query = request.GET.get("query", "")
     search_results = []
-    print('query ', search_query)
+
+    user_teams = TeamPlayer.objects.filter(player=user_player).values_list("team", flat=True)
     
     try:
         if search_query == "":
@@ -53,15 +54,17 @@ def join_team_view(request):
             random_team_ids = random.sample(ids, min(10, len(ids)))
             matching_teams = Team.objects.filter(
                 id__in = random_team_ids
-            )
-            print("no matching teams", len(matching_teams))
+            ).exclude(
+                id__in=user_teams
+            ).distinct()[:10]
+            
         else:
             # Search for teams
             matching_teams = Team.objects.filter(
                 Q(name__icontains=search_query) | 
                 Q(owner__user__username__icontains=search_query)
-            # ).exclude(
-            #     id__in=user_teams.values_list('id', flat=True)  # Exclude teams user is member of
+            ).exclude(
+                id__in=user_teams
             ).distinct()[:10]
             
 
