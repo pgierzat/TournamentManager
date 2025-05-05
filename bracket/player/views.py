@@ -226,10 +226,13 @@ def manage_team_view(request, team_id=None):
         messages.error(request, "Team without owner")
         return redirect("core:index")
     
+    join_requests = JoinTeamRequest.objects.filter(team=team).all()
+    
 
     context = {
         "team": team,
-        "team_players": team_players
+        "team_players": team_players,
+        "join_requests": join_requests
     }
 
     return render(request, "manage-team.html", context)
