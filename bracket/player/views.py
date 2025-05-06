@@ -188,21 +188,20 @@ def manage_team_view(request, team_id=None):
     user = request.user
     account = Account.objects.filter(user=user).first()
 
-    print("team owner", team.owner.id)
-    print("account", account.id)
     if team.owner != account:
-        print("checked that user is not owner")
         return redirect(reverse("player:team", args=[team_id]))
-    print("user is owner")
     
     if request.method == "POST":
-        player_id = request.POST.get("player_id")
+        player_id = int(request.POST.get("player_id"))
         new_role = request.POST.get("role")
 
         player_account = Account.objects.filter(player__id = player_id).first()
 
         try:
-            change_team_role(team_id, player_account.id, new_role)
+            print(team_id, player_id, new_role)
+            change_team_role(team_id, player_id, new_role)
+            print(TeamPlayer.objects.filter(player_id=player_id, team_id=team_id).first().role)
+
         except VirtualPlayerCannotBeOwner as e:
             messages.error(e)
         except VirtualPlayerCannotBeManager as e:
@@ -286,4 +285,25 @@ def reject_join_team_request_view(request):
     return redirect("core:index")
 
 def leave_team_view(request):
-    return HttpResponse("<h1>Leave Team</h1>")
+    if request.method == "POST":
+        team_id = request.POST.get("team_id")
+        next_url = request.POST.get("next")
+        user = request.user
+        user_account = Account.objects.filter(user=user).first()
+        user_player = user_account.player
+        user_team_player = TeamPlayer.objects.filter(player=user_player, team=team_id).first()
+
+        if not user_team_player:
+            messages.error(request, f"Player {user_player.nick} is not a member of team with id {team_id}")
+            return redirect("core:index")
+        
+        try:
+            join_request.delete()
+
+            messages.error(request, f"{join_request.player.nick}'s join request rejected")
+        except Exception as e:
+            messages.error(request, f"Error rejecting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
