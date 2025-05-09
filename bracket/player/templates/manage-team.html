@@ -133,7 +133,22 @@
                         <div class="col-lg-10">
                             <div class="card shadow-lg border-0 rounded-lg mt-5">
                                 <div class="card-header">
-                                    <h3 class="text-center font-weight-light my-4">Team Name</h3>
+                                    <div class="row mt-4">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <h3 class="text-center font-weight-light">{{ team.name }}</h3>
+                                        </div>
+                                        <div class="text-center col-4">
+                                            <form action="{% url 'player:leave_team' %}" method="post" style="display:inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="team_id" value="{{ team.id }}">
+                                                <input type="hidden" name="next" value="{{ request.path }}">
+                                                <button type="submit" name="cancel-request" class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-user-plus"></i> Leave Team
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="card-body">
                                     {% if messages %}

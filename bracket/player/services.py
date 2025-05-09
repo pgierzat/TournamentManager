@@ -4,12 +4,9 @@ from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeM
 
 def change_team_role(team_id, player_id, role):
     player_account = Account.objects.filter(player__id=player_id).first()
-    print("account", player_account.id)
     team = Team.objects.filter(id=team_id).first()
     current_owner = team.owner
-    print("owner id", current_owner.id)
-    print("owner player id", current_owner.player_id)
-    print(current_owner.player_id, player_id)
+    
     if current_owner.player_id == player_id:
         print("changed his own role")
         # Owner changed his own role
@@ -73,12 +70,9 @@ def set_new_team_owner(team):
     team.save()
 
 def change_player_role(player, team, new_role):
-    print("in function")
-    print(player.nick, team.name, new_role)
     team_player = TeamPlayer.objects.filter(player=player, team=team).first()
     team_player.role = new_role
     team_player.save()
-    print(team_player.role)
 
 def get_longest_standing_member(team_id):
     member = TeamPlayer.objects.filter(team_id=team_id, role="member").order_by("date_joined").first()

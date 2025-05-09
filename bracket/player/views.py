@@ -9,7 +9,7 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.urls import reverse
 from player.forms import TeamRoleForm
-from player.services import change_team_role
+from player.services import change_team_role, set_new_team_owner
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 import random
 
@@ -30,8 +30,14 @@ def create_team_view(request):
                 name=name
             )
 
+            TeamPlayer.objects.create(
+                team=team,
+                player=account.player,
+                role="owner"
+            )
+
             messages.success(request, "Creating team successful!")
-            return redirect("player:create-team")
+            return redirect(reverse("player:manage_team", args=[team.id]))
 
         except Exception as e:
             messages.error(request, f"An error occurred: {str(e)}")
@@ -286,24 +292,52 @@ def reject_join_team_request_view(request):
 
 def leave_team_view(request):
     if request.method == "POST":
-        team_id = request.POST.get("team_id")
+        team_id = int(request.POST.get("team_id"))
+        team = Team.objects.filter(id=team_id).first()
         next_url = request.POST.get("next")
         user = request.user
         user_account = Account.objects.filter(user=user).first()
         user_player = user_account.player
         user_team_player = TeamPlayer.objects.filter(player=user_player, team=team_id).first()
 
+        print(user_team_player == True)
+
         if not user_team_player:
             messages.error(request, f"Player {user_player.nick} is not a member of team with id {team_id}")
             return redirect("core:index")
         
-        try:
-            join_request.delete()
+        # try:
+        if team.owner.player == user_team_player.player:
+            # Owner leaves team
+            team_players = TeamPlayer.objects.filter(team=team).all()
 
-            messages.error(request, f"{join_request.player.nick}'s join request rejected")
-        except Exception as e:
-            messages.error(request, f"Error rejecting request: {str(e)}")
-        
+            if len(team_players) == 1:
+                # Remove team players
+                for player in team_players:
+                    player.delete()
+
+                # Removing pending join team requests
+                pending_requests = TeamPlayer.objects.filter(team=team).all()
+
+                for request in pending_requests:
+                    pending_requests.delete()
+                
+                # Remove team
+                team.delete()
+
+                # TODO when implented cancel join tournament requests 
+                # and consideer what to do with tournaments with this team
+            else:
+                # Set new owner
+                set_new_team_owner(team)
+
+        user_team_player.delete()  
+        messages.success(request, f"You left {team.name} team")
+
+        # except Exception as e:
+        #     messages.error(request, f"Error during removing player {user_team_player.player.nick} from team {team.name}")
+            # TODO wsadzić to w try i przetestować, zastanwoic sie czy wszystko jest obsłuozne
+
         return redirect(next_url if next_url else "core:index")
     
     return redirect("core:index")
