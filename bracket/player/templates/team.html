@@ -156,7 +156,8 @@
                                                     {% if status == "member" %}
                                                     <form action="{% url 'player:leave_team' %}" method="post" style="display:inline;">
                                                         {% csrf_token %}
-                                                        <input type="hidden" name="team_id" value="{{ result.team.id }}">
+                                                        <input type="hidden" name="team_id" value="{{ team.id }}">
+                                                        <input type="hidden" name="next" value="{{ request.path }}">
                                                         <button type="submit" name="cancel-request" class="btn btn-sm btn-danger">
                                                             <i class="fas fa-user-plus"></i> Leave Team
                                                         </button>
