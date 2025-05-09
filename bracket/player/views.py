@@ -341,3 +341,29 @@ def leave_team_view(request):
         return redirect(next_url if next_url else "core:index")
     
     return redirect("core:index")
+
+def my_teams_view(request):
+    user_account = Account.objects.filter(user=request.user).first()
+
+    user_teams = TeamPlayer.objects.filter(player=user_account.player).all()
+    no_teams = len(user_teams)
+
+    own_teams = []
+    member_teams = []
+
+    for team in user_teams:
+        if team.role == "owner":
+            own_teams.append(team)
+            print("own", team.team.name)
+        else:
+            member_teams.append(team)
+            print("member", team.team.name)
+
+    print(len(own_teams), len(member_teams))
+    context = {
+        "own_teams": own_teams,
+        "member_teams": member_teams,
+        "no_teams": no_teams
+    }
+
+    return render(request, "my-teams.html", context)
