@@ -62,7 +62,7 @@
                         <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
                             data-bs-target="#collapseTournaments" aria-expanded="false"
                             aria-controls="collapseTournaments">
-                            <div class="sb-nav-link-icon"><i class="fas fa-columns"></i></div>
+                            <div class="sb-nav-link-icon"><i class="fas fa-trophy"></i></div>
                             Tournaments
                             <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
                         </a>
@@ -76,7 +76,7 @@
                         </div>
                         <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseTeams"
                             aria-expanded="false" aria-controls="collapseTeams">
-                            <div class="sb-nav-link-icon"><i class="fas fa-columns"></i></div>
+                            <div class="sb-nav-link-icon"><i class="fas fa-users"></i></div>
                             Teams
                             <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
                         </a>
@@ -88,13 +88,17 @@
                                 <a class="nav-link" href="#">Manage</a>
                             </nav>
                         </div>
-                        <a class="nav-link" href="index.html">
-                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                        <a class="nav-link" href="{% url 'core:players' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-gamepad"></i></div>
                             Players
                         </a>
-                        <a class="nav-link" href="index.html">
-                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                        <a class="nav-link" href="{% url 'core:profile' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
                             My profile
+                        </a>
+                        <a class="nav-link" href="{% url 'core:friends' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user-friends"></i></div>
+                            Friends
                         </a>
                         {% else %}
                         <a class="nav-link" href="{% url 'core:login' %}">
@@ -146,7 +150,7 @@
                         </div>
                 </div>
             </main>
-            <footer class="py-4 mt-auto">
+            <footer class="py-4">
                 <div class="container-fluid px-4">
                     <div class="d-flex align-items-center justify-content-between small text-white">
                         <div>Copyright &copy; Your Website 2023</div>
