@@ -28,3 +28,18 @@ def join_tournament_view(request):
 @login_required(login_url="core:login")
 def manage_tournament_view(request):
     return (request, "manager/manage-tournament.html")
+
+
+@login_required(login_url="core:login")
+def create_ladder_view(request):
+    return (request, "manager/ladder-tournament.html")
+
+
+@login_required(login_url="core:login")
+def create_laddergroups_view(request):
+    return (request, "manager/laddergroups-tournament.html")
+
+
+@login_required(login_url="core:login")
+def create_league_view(request):
+    return (request, "manager/league-tournament.html")
