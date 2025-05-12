@@ -18,3 +18,13 @@ def create_tournament_view(request):
     }
 
     return render(request, "manager/create-tournament.html", context)
+
+
+@login_required(login_url="core:login")
+def join_tournament_view(request):
+    return (request, "manager/join-tournament.html")
+
+
+@login_required(login_url="core:login")
+def manage_tournament_view(request):
+    return (request, "manager/manage-tournament.html")
