@@ -1,3 +1,20 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from core.models import Tournament, Discipline
 
 # Create your views here.
+
+
+@login_required(login_url="core:login")
+def create_tournament_view(request):
+    """
+    View to select tournament type for creation
+    """
+    disciplines = Discipline.objects.all()
+
+    context = {
+        "disciplines": disciplines,
+    }
+
+    return render(request, "manager/create-tournament.html", context)

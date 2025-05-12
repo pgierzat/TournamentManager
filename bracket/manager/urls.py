@@ -3,4 +3,6 @@ from . import views
 
 app_name = "manager"
 
-urlpatters = []
+urlpatterns = [
+    path("create-tournament/", views.create_tournament_view, name="create-tournament"),
+]
