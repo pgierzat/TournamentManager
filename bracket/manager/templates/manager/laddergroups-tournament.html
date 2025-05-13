@@ -1,0 +1,451 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="" />
+    <meta name="author" content="" />
+    <title>Create Group Stage Tournament - Tournament Bracket</title>
+    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+</head>
+
+<body class="sb-nav-fixed">
+    <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
+        <!-- Navbar Brand-->
+        <a class="navbar-brand ps-3" href="{% url 'core:index' %}">Bracket</a>
+        <!-- Sidebar Toggle-->
+        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0" id="sidebarToggle" href="#!"><i
+                class="fas fa-bars"></i></button>
+        <!-- Navbar Search-->
+        <div class="d-none d-md-block w-100 text-center text-white fs-3">Create Group Stage Tournament</div>
+        <!-- Navbar-->
+        <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4">
+            {% if user.is_authenticated %}
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown"
+                    aria-expanded="false"><i class="fas fa-user fa-fw"></i></a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                    <li><a class="dropdown-item" href="{% url 'core:profile' %}">Profile</a></li>
+                    <li>
+                        <hr class="dropdown-divider" />
+                    </li>
+                    <li><a class="dropdown-item" href="{% url 'core:logout' %}">Logout</a></li>
+                </ul>
+            </li>
+            {% else %}
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'core:login' %}">
+                    <i class="fas fa-sign-in-alt fa-fw"></i> Login
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'core:register' %}">
+                    <i class="fas fa-user-plus fa-fw"></i> Register
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    <div id="layoutSidenav">
+        <div id="layoutSidenav_nav">
+            <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
+                <div class="sb-sidenav-menu">
+                    <div class="nav">
+                        {% if user.is_authenticated %}
+                        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
+                            data-bs-target="#collapseTournaments" aria-expanded="false"
+                            aria-controls="collapseTournaments">
+                            <div class="sb-nav-link-icon"><i class="fas fa-trophy"></i></div>
+                            Tournaments
+                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+                        </a>
+                        <div class="collapse" id="collapseTournaments" aria-labelledby="headingOne"
+                            data-bs-parent="#sidenavAccordion">
+                            <nav class="sb-sidenav-menu-nested nav">
+                                <a class="nav-link" href="{% url 'manager:create-tournament' %}">Create</a>
+                                <a class="nav-link" href="{% url 'manager:join-tournament' %}">Join</a>
+                                <a class="nav-link" href="{% url 'manager:manage-tournament' %}">Manage</a>
+                            </nav>
+                        </div>
+                        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseTeams"
+                            aria-expanded="false" aria-controls="collapseTeams">
+                            <div class="sb-nav-link-icon"><i class="fas fa-users"></i></div>
+                            Teams
+                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+                        </a>
+                        <div class="collapse" id="collapseTeams" aria-labelledby="headingTwo"
+                            data-bs-parent="#sidenavAccordion">
+                            <nav class="sb-sidenav-menu-nested nav">
+                                <a class="nav-link" href="{% url 'player:create_team' %}">Create</a>
+                                <a class="nav-link" href="{% url 'player:join_team' %}">Join</a>
+                                <a class="nav-link" href="{% url 'player:my_teams' %}">Manage</a>
+                            </nav>
+                        </div>
+                        <a class="nav-link" href="{% url 'core:players' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-gamepad"></i></div>
+                            Players
+                        </a>
+                        <a class="nav-link" href="{% url 'core:profile' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
+                            My profile
+                        </a>
+                        <a class="nav-link" href="{% url 'core:friends' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user-friends"></i></div>
+                            Friends
+                        </a>
+                        {% else %}
+                        <a class="nav-link" href="{% url 'core:login' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-sign-in-alt"></i></div>
+                            Login to access features
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="sb-sidenav-footer">
+                    <div class="small">Logged in as:</div>
+                    {% if user.is_authenticated %}
+                    {{ user.username }}
+                    {% else %}
+                    Guest
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+        <div id="layoutSidenav_content">
+            <main>
+                <div class="container-fluid px-4">
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show mt-3"
+                        role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
+                    <div class="card mb-4 mt-4">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-trophy me-2"></i>Group Stage Tournament Setup</h4>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'manager:laddergroups-tournament' %}">
+                                {% csrf_token %}
+
+                                <!-- Basic Tournament Information Section -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <h5 class="border-bottom pb-2">Basic Information</h5>
+                                    </div>
+
+                                    <!-- Tournament Name -->
+                                    <div class="col-md-6 mb-3">
+                                        <label for="tournament_name" class="form-label">Tournament Name<span
+                                                class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="tournament_name"
+                                            name="tournament_name" required>
+                                    </div>
+
+                                    <!-- Discipline -->
+                                    <div class="col-md-6 mb-3">
+                                        <label for="discipline" class="form-label">Discipline<span
+                                                class="text-danger">*</span></label>
+                                        <select class="form-select" id="discipline" name="discipline" required>
+                                            <option value="" selected disabled>Select discipline</option>
+                                            {% for discipline in disciplines %}
+                                            <option value="{{ discipline.id }}">{{ discipline.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <!-- Tournament Description -->
+                                    <div class="col-12 mb-3">
+                                        <label for="description" class="form-label">Description</label>
+                                        <textarea class="form-control" id="description" name="description"
+                                            rows="3"></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Group Stage Structure Section -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <h5 class="border-bottom pb-2">Group Stage Structure</h5>
+                                    </div>
+
+                                    <!-- Total Teams -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="total_teams" class="form-label">Total Teams<span
+                                                class="text-danger">*</span></label>
+                                        <input type="number" class="form-control" id="total_teams" name="total_teams"
+                                            min="4" max="128" value="16" required>
+                                        <small class="text-muted">Total number of teams in the tournament</small>
+                                    </div>
+
+                                    <!-- Number of Groups -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="group_count" class="form-label">Number of Groups<span
+                                                class="text-danger">*</span></label>
+                                        <select class="form-select" id="group_count" name="group_count" required>
+                                            <option value="2">2 Groups</option>
+                                            <option value="4" selected>4 Groups</option>
+                                            <option value="8">8 Groups</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Teams per Group -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="teams_per_group" class="form-label">Teams per Group</label>
+                                        <input type="text" class="form-control" id="teams_per_group"
+                                            name="teams_per_group" value="4" readonly>
+                                        <small class="text-muted">Calculated automatically</small>
+                                    </div>
+
+                                    <!-- Teams Advancing -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="teams_advancing" class="form-label">Teams Advancing per Group<span
+                                                class="text-danger">*</span></label>
+                                        <select class="form-select" id="teams_advancing" name="teams_advancing"
+                                            required>
+                                            <option value="1">Top 1</option>
+                                            <option value="2" selected>Top 2</option>
+                                            <option value="3">Top 3</option>
+                                        </select>
+                                        <small class="text-muted">Number of teams advancing from each group</small>
+                                    </div>
+
+                                    <!-- Team Size -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="team_size" class="form-label">Players per Team<span
+                                                class="text-danger">*</span></label>
+                                        <input type="number" class="form-control" id="team_size" name="team_size"
+                                            min="1" value="5" required>
+                                    </div>
+
+                                    <!-- Group Format -->
+                                    <!-- <div class="col-md-4 mb-3">
+                                        <label for="group_format" class="form-label">Group Format<span
+                                                class="text-danger">*</span></label>
+                                        <select class="form-select" id="group_format" name="group_format" required>
+                                            <option value="round_robin" selected>Round Robin</option>
+                                            <option value="double_round_robin">Double Round Robin</option>
+                                        </select>
+                                    </div>
+                                </div> -->
+
+                                    <!-- Knockout Stage Section -->
+                                    <div class="row mb-4">
+                                        <div class="col-12">
+                                            <h5 class="border-bottom pb-2">Knockout Stage</h5>
+                                        </div>
+
+                                        <!-- Knockout Format -->
+                                        <!-- <div class="col-md-6 mb-3">
+                                            <label for="knockout_format" class="form-label">Knockout Format<span
+                                                    class="text-danger">*</span></label>
+                                            <select class="form-select" id="knockout_format" name="knockout_format"
+                                                required>
+                                                <option value="single_elimination" selected>Single Elimination</option>
+                                                <option value="double_elimination">Double Elimination</option>
+                                            </select>
+                                        </div> -->
+
+                                        <!-- Knockout Teams -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="knockout_teams" class="form-label">Teams in Knockout
+                                                Stage</label>
+                                            <input type="text" class="form-control" id="knockout_teams"
+                                                name="knockout_teams" value="8" readonly>
+                                            <small class="text-muted">Calculated automatically based on groups and
+                                                advancing
+                                                teams</small>
+                                        </div>
+                                    </div>
+
+                                    <!-- Scheduling Section -->
+                                    <div class="row mb-4">
+                                        <div class="col-12">
+                                            <h5 class="border-bottom pb-2">Scheduling</h5>
+                                        </div>
+
+                                        <!-- Start Date -->
+                                        <div class="col-md-4 mb-3">
+                                            <label for="start_date" class="form-label">Start Date<span
+                                                    class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="start_date" name="start_date"
+                                                required>
+                                        </div>
+
+                                        <!-- End Date -->
+                                        <div class="col-md-4 mb-3">
+                                            <label for="end_date" class="form-label">End Date</label>
+                                            <input type="date" class="form-control" id="end_date" name="end_date">
+                                        </div>
+
+                                        <!-- Registration Deadline -->
+                                        <div class="col-md-4 mb-3">
+                                            <label for="registration_deadline" class="form-label">Registration
+                                                Deadline</label>
+                                            <input type="date" class="form-control" id="registration_deadline"
+                                                name="registration_deadline">
+                                        </div>
+                                    </div>
+
+                                    <!-- Advanced Settings Section -->
+                                    <div class="row mb-4">
+                                        <div class="col-12">
+                                            <h5 class="border-bottom pb-2">Advanced Settings</h5>
+                                        </div>
+
+                                        <!-- Allow Non-Registered Players -->
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox"
+                                                    id="allow_non_registered" name="allow_non_registered">
+                                                <label class="form-check-label" for="allow_non_registered">Allow
+                                                    Non-Registered Players</label>
+                                            </div>
+                                            <small class="text-muted">Team captains can add players who don't have
+                                                accounts</small>
+                                        </div>
+
+                                        <!-- Public/Private Tournament -->
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="is_public"
+                                                    name="is_public" checked>
+                                                <label class="form-check-label" for="is_public">Public
+                                                    Tournament</label>
+                                            </div>
+                                            <small class="text-muted">If unchecked, only invited teams can join</small>
+                                        </div>
+
+                                        <!-- Seeding Method -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="seeding_method" class="form-label">Seeding Method</label>
+                                            <select class="form-select" id="seeding_method" name="seeding_method">
+                                                <option value="random" selected>Random</option>
+                                                <option value="manual">Manual</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Third Place Match -->
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="third_place_match"
+                                                    name="third_place_match" checked>
+                                                <label class="form-check-label" for="third_place_match">Third Place
+                                                    Match</label>
+                                            </div>
+                                            <small class="text-muted">Include a third-place playoff match</small>
+                                        </div>
+                                    </div>
+
+                                    <!-- Submit Button -->
+                                    <div class="row">
+                                        <div class="col-12 text-center">
+                                            <button type="submit" class="btn btn-primary btn-lg px-5">
+                                                <i class="fas fa-trophy me-2"></i>Create Tournament
+                                            </button>
+                                            <a href="{% url 'manager:create-tournament' %}"
+                                                class="btn btn-outline-secondary btn-lg px-5 ms-3">
+                                                <i class="fas fa-arrow-left me-2"></i>Back
+                                            </a>
+                                        </div>
+                                    </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            <footer class="py-4">
+                <div class="container-fluid px-4">
+                    <div class="d-flex align-items-center justify-content-between small text-white">
+                        <div>Copyright &copy; Tournament Bracket 2023</div>
+                        <div>
+                            <a href="#" class="link-footer">Privacy Policy</a>
+                            &middot;
+                            <a href="#" class="link-footer">Terms &amp; Conditions</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+    <script src="{% static 'js/scripts.js' %}"></script>
+    <script>
+        // Set up date defaulting
+        document.getElementById('start_date').addEventListener('change', function () {
+            const startDate = new Date(this.value);
+            if (!isNaN(startDate.getTime())) {
+                // Default end date: start date + 14 days for group stage tournaments (longer than regular)
+                const endDate = new Date(startDate);
+                endDate.setDate(startDate.getDate() + 14);
+
+                const endDateFormatted = endDate.toISOString().split('T')[0];
+                document.getElementById('end_date').value = endDateFormatted;
+
+                // Default registration deadline: start date - 2 days
+                const regDeadline = new Date(startDate);
+                regDeadline.setDate(startDate.getDate() - 2);
+
+                const regDeadlineFormatted = regDeadline.toISOString().split('T')[0];
+                document.getElementById('registration_deadline').value = regDeadlineFormatted;
+            }
+        });
+
+        // Initialize current date on load
+        window.addEventListener('DOMContentLoaded', function () {
+            const today = new Date();
+            const todayFormatted = today.toISOString().split('T')[0];
+            document.getElementById('start_date').value = todayFormatted;
+            document.getElementById('start_date').dispatchEvent(new Event('change'));
+
+            // Initial calculation
+            updateTeamsPerGroup();
+            updateKnockoutTeams();
+        });
+
+        // Calculate teams per group when total teams or group count changes
+        document.getElementById('total_teams').addEventListener('input', updateTeamsPerGroup);
+        document.getElementById('group_count').addEventListener('change', updateTeamsPerGroup);
+        document.getElementById('teams_advancing').addEventListener('change', updateKnockoutTeams);
+
+        function updateTeamsPerGroup() {
+            const totalTeams = parseInt(document.getElementById('total_teams').value) || 16;
+            const groupCount = parseInt(document.getElementById('group_count').value) || 4;
+
+            // Calculate teams per group (rounded up to ensure all teams fit)
+            const teamsPerGroup = Math.ceil(totalTeams / groupCount);
+            document.getElementById('teams_per_group').value = teamsPerGroup;
+
+            // Update knockout teams calculation
+            updateKnockoutTeams();
+        }
+
+        function updateKnockoutTeams() {
+            const groupCount = parseInt(document.getElementById('group_count').value) || 4;
+            const teamsAdvancing = parseInt(document.getElementById('teams_advancing').value) || 2;
+
+            // Calculate total teams advancing to knockout stage
+            const knockoutTeams = groupCount * teamsAdvancing;
+            document.getElementById('knockout_teams').value = knockoutTeams;
+        }
+
+        // Enforce minimum and maximum team counts
+        document.getElementById('total_teams').addEventListener('change', function () {
+            const value = parseInt(this.value);
+            if (value < 4) this.value = 4;
+            if (value > 128) this.value = 128;
+        });
+    </script>
+</body>
+
+</html>
