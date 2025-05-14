@@ -14,3 +14,9 @@ class NotEnoughTeamsToGenerateBracketError(Exception):
         super().__init__(
             f"You need to have minimum 2 teams to generate bracket."
             )
+        
+class InvalidNumberOfSeedsError(Exception):
+    def __init__(self):
+        super().__init__(
+            f"Number of seeds needs to be a power of 2 greater or equals 2."
+            )

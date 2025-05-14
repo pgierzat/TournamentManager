@@ -1,18 +1,13 @@
-from bracket.player.generator.exceptions import NotEnoughTeamsToGenerateBracketError, DuplicateTeamsIdsError
+from bracket.player.generator.exceptions import NotEnoughTeamsToGenerateBracketError
+from bracket.player.generator.exceptions import DuplicateTeamsIdsError
+from bracket.player.generator.exceptions import InvalidNumberOfSeedsError
 import random
 import math
 
 class BracketGenerator():
-    def __init__(self, teams, seeded=False):
+    def __init__(self, teams):
         self.teams = teams
         self.no_teams = len(teams)
-        self.seeded = seeded
-
-        if self.seeded:
-            no_seeded_teams = int(math.ceil(self.no_teams / 2))
-            no_not_seeded_teams = self.no_teams - no_seeded_teams
-            self.seeded_teams = teams[:no_seeded_teams]
-            self.not_seeded_teams = teams[:no_not_seeded_teams]
         
         if self.no_teams <= 2:
             raise NotEnoughTeamsToGenerateBracketError()
@@ -23,24 +18,37 @@ class BracketGenerator():
                 "You cannot have two teams with same ID"
             )
 
-    def generate(self):
+    def generate(self, seeded=False, no_seeds=2):
+        # Valid no_seeds is a power of 2, greater or equals 2.
+        if seeded and (no_seeds & (no_seeds - 1) or no_seeds <= 1 or math.log2(self.no_teams) < 2):
+            raise InvalidNumberOfSeedsError()
+        
         bracket_shape = self.calculate_bracket_shape(self.no_teams)
         
         bracket = []
 
-        if self.seeded:
-            seeded_teams_to_draw = self.seeded_teams.copy()
-            not_seeded_teams_to_draw = self.not_seeded_teams.copy()
+        if seeded:
+            seeded_teams = self.teams[:no_seeds]
+            not_seeded_teams = self.teams[no_seeds:]
 
-            for size in bracket_shape:
-                seeded_team = random.choice(seeded_teams_to_draw)
-                match = [seeded_team]
-                seeded_teams_to_draw.remove(seeded_team)
+            seeded_teams_to_draw = seeded_teams.copy()
+            not_seeded_teams_to_draw = not_seeded_teams.copy()
+
+            for num, size in enumerate(bracket_shape):
+                if num % (len(bracket_shape) // no_seeds) == 0:
+                    first_team = random.choice(seeded_teams_to_draw)
+                    seeded_teams_to_draw.remove(first_team)
+                else:
+                    first_team = random.choice(not_seeded_teams_to_draw)
+                    not_seeded_teams_to_draw.remove(first_team)
+                
+                match = [first_team]
                 
                 if size == 2:
-                    not_seeded_team = random.choice(not_seeded_teams_to_draw)
-                    not_seeded_teams_to_draw.remove(not_seeded_team)
-                
+                    second_team = random.choice(not_seeded_teams_to_draw)
+                    not_seeded_teams_to_draw.remove(second_team)
+                    match.append(second_team)
+
                 bracket.append(match)
 
         else:    

@@ -3,22 +3,21 @@ import random
 
 
 class GroupGenerator():
-    def __init__(self, teams, no_groups):
+    def __init__(self, teams):
         self.teams = teams
         self.no_teams = len(teams)
-        self.no_groups = no_groups
 
-        if self.no_teams <= 2 * self.no_groups:
-            raise NotEnoughTeamsToGenerateGroupsError(no_groups)
-        
         unique_teams = set(teams)
         if len(teams) != len(unique_teams):
             raise DuplicateTeamsIdsError(
                 "You cannot have two teams with same ID"
             )
 
-    def generate(self):
-        groups_sizes = self.calculate_group_sizes()
+    def generate(self, no_groups):
+        if self.no_teams <= 2 * no_groups:
+            raise NotEnoughTeamsToGenerateGroupsError(no_groups)
+        
+        groups_sizes = self.calculate_group_sizes(no_groups)
         teams_to_draw = self.teams.copy()
 
         groups = []
@@ -31,13 +30,13 @@ class GroupGenerator():
 
         return groups
     
-    def calculate_group_sizes(self):
-        base = self.no_teams // self.no_groups
-        rest = self.no_teams - base * self.no_groups
+    def calculate_group_sizes(self, no_groups):
+        base = self.no_teams // no_groups
+        rest = self.no_teams - base * no_groups
 
         group_sizes = []
 
-        for _ in range(self.no_groups):
+        for _ in range(no_groups):
             if rest > 0:
                 group_sizes.append(base + 1)
                 rest -= 1
