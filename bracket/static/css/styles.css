@@ -11307,3 +11307,7 @@ body {
 .team-link:hover {
   color: var(--bs-primary);
 }
+
+.header-separator {
+  width: 80%;
+}

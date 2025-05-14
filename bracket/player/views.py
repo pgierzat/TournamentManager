@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game
 from django.db.models import Q
 from django.http import HttpResponse
 from django.urls import reverse
@@ -367,3 +367,28 @@ def my_teams_view(request):
     }
 
     return render(request, "my-teams.html", context)
+
+def game_view(request, game_id=None):
+    game = Game.objects.filter(id=game_id).first()
+    if not game:
+        messages.error(request, "Game not found")
+        return redirect("core:index")
+    
+    user = request.user
+    account = Account.objects.filter(user=user).first()
+    player = account.player
+
+    # Provide acces only for tournament owner
+    # if team.owner == account:
+    #     return redirect(reverse("player:manage_team", args=[team_id]))
+
+    
+
+    context = {
+        "game": game,
+        "team1": game.team1.team,
+        "team2": game.team2.team,
+        "date": game.date
+    }
+
+    return render(request, "game.html", context)
