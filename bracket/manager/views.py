@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from core.models import Tournament, Discipline, TournamentTeam, Team
+from core.models import Tournament, Discipline, TournamentTeam, Team, TeamPlayer
 
 # Create your views here.
 
@@ -64,7 +64,11 @@ def join_tournament_view(request):
                     )
                 else:
                     # Register the team for the tournament
-                    TournamentTeam.objects.create(tournament=tournament, team=team)
+                    TournamentTeam.objects.create(
+                        tournament=tournament,
+                        team=team,
+                        discipline=tournament.discipline,
+                    )
                     messages.success(
                         request,
                         f"Your team '{team.name}' has been successfully registered for {tournament.name}!",
