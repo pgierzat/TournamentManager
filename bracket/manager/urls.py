@@ -14,4 +14,7 @@ urlpatterns = [
         name="laddergroups-tournament",
     ),
     path("league_details/", views.create_league_view, name="league-tournament"),
+    path(
+        "join_tournament_team/", views.join_tournament_view, name="join_tournament_team"
+    ),
 ]
