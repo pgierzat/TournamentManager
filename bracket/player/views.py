@@ -388,7 +388,8 @@ def game_view(request, game_id=None):
         "game": game,
         "team1": game.team1.team,
         "team2": game.team2.team,
-        "date": game.date
+        "date": game.date,
+        "depth": 3
     }
 
     return render(request, "game.html", context)

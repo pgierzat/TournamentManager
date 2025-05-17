@@ -1,3 +1,6 @@
+// Initialize based on depth
+const depth = parseInt(document.getElementById('sets-container')?.dataset.depth || 1);
+
 function createSetTemplate(setNumber) {
     return `
         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -5,15 +8,16 @@ function createSetTemplate(setNumber) {
                 <h6 class="text-center m-0">Set ${setNumber}</h6>
             </button>
         </div>
-        <div class="set-row row mb-4 align-items-center">
+        <div class="set-row row mb-3 align-items-center">
             <div class="col text-end">
-                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set${setNumber}" min="0" max="99" value="0" required readonly>
+                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set${setNumber}" min="0" max="99" value="0" required ${depth > 2 ? 'readonly' : ''}>
             </div>
             <div class="col-1 text-center">:</div>
             <div class="col">
-                <input type="number" class="form-control d-inline-block game-input" name="team2_set${setNumber}" min="0" max="99" value="0" required readonly>
+                <input type="number" class="form-control d-inline-block game-input" name="team2_set${setNumber}" min="0" max="99" value="0" required ${depth > 2 ? 'readonly' : ''}>
             </div>
         </div>
+        ${depth === 3 ? `
         <div class="collapse show" id="collapse-games-${setNumber}">
             <div class="games-container" id="games-container-${setNumber}">
                 ${createGameTemplate(setNumber, 1)}
@@ -21,7 +25,7 @@ function createSetTemplate(setNumber) {
             <div class="text-center mt-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary add-game" data-set="${setNumber}">Add Game</button>
             </div>
-        </div>`;
+        </div>` : ''}`;
 }
 
 function createGameTemplate(setNumber, gameNumber) {
@@ -144,30 +148,40 @@ function updateGameNumbers(setNum) {
     gameCounts[setNum] = games.length;
 }
 
-// Update scores when game scores change
-document.addEventListener('input', function(e) {
-    if (e.target.name && e.target.name.includes('game')) {
-        const setNum = e.target.name.split('_')[1].replace('set', '');
-        calculateSetScore(setNum);
-    }
-});
+// Set readonly states based on depth
+const team1Score = document.querySelector('input[name="team1_score"]');
+const team2Score = document.querySelector('input[name="team2_score"]');
+const team1Set1 = document.querySelector('input[name="team1_set1"]');
+const team2Set1 = document.querySelector('input[name="team2_set1"]');
 
-// Make set and match score inputs readonly
-document.querySelector('input[name="team1_score"]').readOnly = true;
-document.querySelector('input[name="team2_score"]').readOnly = true;
-document.querySelector('input[name="team1_set1"]').readOnly = true;
-document.querySelector('input[name="team2_set1"]').readOnly = true;
+if (depth > 1) {
+    team1Score.readOnly = true;
+    team2Score.readOnly = true;
+} else {
+    team1Score.readOnly = false;
+    team2Score.readOnly = false;
+}
 
+if (depth == 2) {
+    team1Set1.readOnly = false;
+    team2Set1.readOnly = false;
+} else if(depth > 2) {
+    team1Set1.readOnly = true;
+    team2Set1.readOnly = true;
+}
+    
 // Add Set Button
-document.getElementById('addSetBtn').addEventListener('click', function() {
-    setCount++;
-    gameCounts[setCount] = 1;
-    const container = document.getElementById('sets-container');
-    const newSet = document.createElement('div');
-    newSet.className = 'set-container mb-4';
-    newSet.innerHTML = createSetTemplate(setCount);
-    container.appendChild(newSet);
-});
+if (depth >= 2){
+    document.getElementById('addSetBtn').addEventListener('click', function() {
+        setCount++;
+        gameCounts[setCount] = 1;
+        const container = document.getElementById('sets-container');
+        const newSet = document.createElement('div');
+        newSet.className = 'set-container mb-4';
+        newSet.innerHTML = createSetTemplate(setCount);
+        container.appendChild(newSet);
+    });
+}
 
 // Add Game Button
 document.addEventListener('click', function(e) {
@@ -202,5 +216,67 @@ document.addEventListener('click', function(e) {
             updateGameNumbers(setNum);
             calculateSetScore(setNum);
         }
+    }
+});
+
+// Only show and enable relevant event listeners based on depth
+document.addEventListener('DOMContentLoaded', function() {
+    if (depth === 1) {
+        // Only match score is editable
+        document.querySelectorAll('input[name^="team"]').forEach(input => {
+            if (!input.name.match(/^team[12]_score$/)) {
+                input.parentElement.parentElement.style.display = 'none';
+            }
+        });
+    }
+
+    if (depth <= 2) {
+        // Hide game-related elements
+        document.querySelectorAll('.games-container, .add-game').forEach(el => {
+            el.style.display = 'none';
+        });
+    }
+});
+
+document.addEventListener('input', function(e) {
+    if (depth === 1 && e.target.name && (e.target.name === 'team1_score' || e.target.name === 'team2_score')) {
+        const team1Score = parseInt(document.querySelector('input[name="team1_score"]').value) || 0;
+        const team2Score = parseInt(document.querySelector('input[name="team2_score"]').value) || 0;
+        
+        const team1Input = document.querySelector('input[name="team1_score"]');
+        const team2Input = document.querySelector('input[name="team2_score"]');
+        
+        team1Input.classList.remove('game-input-win', 'game-input-lose');
+        team2Input.classList.remove('game-input-win', 'game-input-lose');
+        
+        if (team1Score > team2Score) {
+            team1Input.classList.add('game-input-win');
+            team2Input.classList.add('game-input-lose');
+        } else if (team2Score > team1Score) {
+            team2Input.classList.add('game-input-win');
+            team1Input.classList.add('game-input-lose');
+        }
+    } else if (depth === 2 && e.target.name && e.target.name.includes('set')) {
+        const setNum = e.target.name.split('_')[1].replace('set', '');
+        const team1SetInput = document.querySelector(`input[name="team1_set${setNum}"]`);
+        const team2SetInput = document.querySelector(`input[name="team2_set${setNum}"]`);
+        
+        const team1Score = parseInt(team1SetInput.value) || 0;
+        const team2Score = parseInt(team2SetInput.value) || 0;
+        
+        team1SetInput.classList.remove('game-input-win', 'game-input-lose');
+        team2SetInput.classList.remove('game-input-win', 'game-input-lose');
+        
+        if (team1Score > team2Score) {
+            team1SetInput.classList.add('game-input-win');
+            team2SetInput.classList.add('game-input-lose');
+        } else if (team2Score > team1Score) {
+            team2SetInput.classList.add('game-input-win');
+            team1SetInput.classList.add('game-input-lose');
+        }
+        calculateMatchScore();
+    } else if (depth === 3 && e.target.name && e.target.name.includes('game')) {
+        const setNum = e.target.name.split('_')[1].replace('set', '');
+        calculateSetScore(setNum);
     }
 });

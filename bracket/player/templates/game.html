@@ -154,16 +154,17 @@
                                         <h5 class="text-center mb-3">Match Score</h5>
                                         <div class="row mb-4">
                                             <div class="col text-end">
-                                                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_score" min="0" value="0" required>
+                                                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_score" min="0" value="0" required {% if depth > 1 %}readonly{% endif %}>
                                             </div>
                                             <div class="col-1 text-center">:</div>
                                             <div class="col">
-                                                <input type="number" class="form-control d-inline-block game-input" name="team2_score" min="0" value="0" required>
+                                                <input type="number" class="form-control d-inline-block game-input" name="team2_score" min="0" value="0" required {% if depth > 1 %}readonly{% endif %}>
                                             </div>
                                         </div>
                                         
                                         <!-- Sets Container -->
-                                        <div id="sets-container">
+                                        {% if depth > 1 %}
+                                        <div id="sets-container" data-depth="{{ depth }}">
                                             <div class="set-container mb-4">
                                                 <!-- Set Score -->
                                                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -204,8 +205,11 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        {% endif %}
                                         <div class="text-center mt-3">
+                                            {% if depth > 1 %}
                                             <button type="button" class="btn btn-secondary" id="addSetBtn">Add Set</button>
+                                            {% endif %}
                                             <button type="submit" class="btn btn-primary ms-2">Submit Result</button>
                                         </div>
                                     </form>
