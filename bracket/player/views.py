@@ -378,18 +378,94 @@ def game_view(request, game_id=None):
     account = Account.objects.filter(user=user).first()
     player = account.player
 
+    #Hardcoded depth, change after merge
+    depth = 3
+
+    
     # Provide acces only for tournament owner
     # if team.owner == account:
     #     return redirect(reverse("player:manage_team", args=[team_id]))
 
-    
+    if request.method == "POST":
+        result_data = {}
+
+        if depth == 1:
+            # Mecz bez setów — najniższy poziom
+            team1_score = int(request.POST.get("team1_score", 0))
+            team2_score = int(request.POST.get("team2_score", 2))
+
+            result_data = {
+                "result": [team1_score, team2_score],
+                "details": []
+            }
+
+        elif depth == 2:
+            # Mecz z setami — każdy set to pod-poziom
+            set_count = len([key for key in request.POST.keys() if key.startswith("team1_set")])
+            sets = []
+
+            for i in range(1, set_count + 1):
+                team1 = int(request.POST.get(f"team1_set{i}", 0))
+                team2 = int(request.POST.get(f"team2_set{i}", 0))
+
+                sets.append({
+                    "result": [team1, team2],
+                    "details": []  # brak gier wewnątrz seta
+                })
+
+            # Wynik meczu = liczba wygranych setów
+            team1_sets_won = sum(1 for s in sets if s["result"][0] > s["result"][1])
+            team2_sets_won = sum(1 for s in sets if s["result"][1] > s["result"][0])
+
+            result_data = {
+                "result": [team1_sets_won, team2_sets_won],
+                "details": sets
+            }
+
+        elif depth == 3:
+            # Mecz z grami w setach
+            set_count = len([key for key in request.POST.keys() if key.startswith("team1_set") and key.count("_") == 1])
+            sets = []
+
+            for i in range(1, set_count + 1):
+                game_count = len([key for key in request.POST.keys() if key.startswith(f"team1_set{i}_game")])
+                games = []
+
+                for j in range(1, game_count + 1):
+                    team1 = int(request.POST.get(f"team1_set{i}_game{j}", 0))
+                    team2 = int(request.POST.get(f"team2_set{i}_game{j}", 0))
+
+                    games.append({
+                        "result": [team1, team2],
+                        "details": []  # gra to najniższy poziom
+                    })
+
+                # Wynik seta = liczba wygranych gier
+                team1_games_won = sum(1 for g in games if g["result"][0] > g["result"][1])
+                team2_games_won = sum(1 for g in games if g["result"][1] > g["result"][0])
+
+                sets.append({
+                    "result": [team1_games_won, team2_games_won],
+                    "details": games
+                })
+
+            # Wynik meczu = liczba wygranych setów
+            team1_sets_won = sum(1 for s in sets if s["result"][0] > s["result"][1])
+            team2_sets_won = sum(1 for s in sets if s["result"][1] > s["result"][0])
+
+            result_data = {
+                "result": [team1_sets_won, team2_sets_won],
+                "details": sets
+            }
+
+        print(result_data)
 
     context = {
         "game": game,
         "team1": game.team1.team,
         "team2": game.team2.team,
         "date": game.date,
-        "depth": 1
+        "depth": 3
     }
 
     return render(request, "game.html", context)
