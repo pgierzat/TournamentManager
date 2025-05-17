@@ -3,10 +3,16 @@ const depth = parseInt(document.getElementById('sets-container')?.dataset.depth 
 
 function createSetTemplate(setNumber) {
     return `
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <button class="btn btn-sm mx-auto" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-games-${setNumber}">
-                <h6 class="text-center m-0">Set ${setNumber}</h6>
-            </button>
+        <div class="row align-items-center mb-3">
+            <div class="col"></div>
+            <div class="col-1 d-flex align-items-center">
+                <button class="btn btn-sm mx-auto" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-games-${setNumber}">
+                    <h6 class="text-center m-0">Set ${setNumber}</h6>
+                </button>
+            </div>
+            <div class="col">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-set">×</button>
+            </div>
         </div>
         <div class="set-row row mb-3 align-items-center">
             <div class="col text-end">
@@ -31,18 +37,14 @@ function createSetTemplate(setNumber) {
 function createGameTemplate(setNumber, gameNumber) {
     return `
         <div class="game-row row mb-2 align-items-center">
-            <div class="col">
-                <span class="badge bg-secondary">Game ${gameNumber}</span>
-            </div>
             <div class="col text-end">
+                <span class="badge bg-secondary mx-4">Game ${gameNumber}</span>
                 <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set${setNumber}_game${gameNumber}" min="0" max="99" value="0" required>
             </div>
             <div class="col-1 text-center">:</div>
             <div class="col">
                 <input type="number" class="form-control d-inline-block game-input" name="team2_set${setNumber}_game${gameNumber}" min="0" max="99" value="0" required>
-            </div>
-            <div class="col text-end">
-                <button type="button" class="btn btn-sm btn-outline-danger remove-game">×</button>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-game mx-4">×</button>
             </div>
         </div>`;
 }
@@ -201,7 +203,56 @@ document.addEventListener('click', function(e) {
         const setContainer = e.target.closest('.set-container');
         if (document.getElementsByClassName('set-container').length > 1) {
             setContainer.remove();
+            
+            // Update set numbers for remaining sets
+            const sets = document.getElementsByClassName('set-container');
+            Array.from(sets).forEach((set, index) => {
+                const setNumber = index + 1;
+                const oldSetNumber = set.querySelector('h6').textContent.split(' ')[1];
+                
+                // Update set title
+                set.querySelector('h6').textContent = `Set ${setNumber}`;
+                // Update input names
+                set.querySelector(`input[name^="team1_set"]`).name = `team1_set${setNumber}`;
+                set.querySelector(`input[name^="team2_set"]`).name = `team2_set${setNumber}`;
+                // Update collapse target
+                set.querySelector('button[data-bs-toggle="collapse"]').dataset.bsTarget = `#collapse-games-${setNumber}`;
+                
+                if (depth === 3) {
+                    // Update games container ID
+                    const gamesContainer = set.querySelector('.games-container');
+                    gamesContainer.id = `games-container-${setNumber}`;
+                    // Update collapse ID
+                    const collapseDiv = set.querySelector('.collapse');
+                    collapseDiv.id = `collapse-games-${setNumber}`;
+                    // Update add game button dataset
+                    set.querySelector('.add-game').dataset.set = setNumber;
+                    
+                    // Update game names in this set
+                    const games = gamesContainer.getElementsByClassName('game-row');
+                    Array.from(games).forEach((game, gameIndex) => {
+                        const gameNumber = gameIndex + 1;
+                        game.querySelector(`input[name^="team1_set${oldSetNumber}_game"]`).name = `team1_set${setNumber}_game${gameNumber}`;
+                        game.querySelector(`input[name^="team2_set${oldSetNumber}_game"]`).name = `team2_set${setNumber}_game${gameNumber}`;
+                    });
+                    gameCounts[setNumber] = games.length;
+                }
+                
+                // Recalculate this set's score
+                if (depth === 3) {
+                    calculateSetScore(setNumber);
+                }
+            });
+            
+            setCount = sets.length;
             calculateMatchScore();
+            
+            // Cleanup old game counts
+            Object.keys(gameCounts).forEach(key => {
+                if (parseInt(key) > setCount) {
+                    delete gameCounts[key];
+                }
+            });
         }
     }
 });
