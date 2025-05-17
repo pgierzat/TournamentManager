@@ -11311,3 +11311,15 @@ body {
 .header-separator {
   width: 80%;
 }
+
+.game-input {
+  width: 5em;
+}
+
+.game-input-win {
+  border-color: var(--bs-success);
+}
+
+.game-input-lose {
+  border-color: var(--bs-danger);
+}

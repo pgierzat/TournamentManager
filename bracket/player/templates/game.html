@@ -154,237 +154,63 @@
                                         <h5 class="text-center mb-3">Match Score</h5>
                                         <div class="row mb-4">
                                             <div class="col text-end">
-                                                <input type="number" class="form-control d-inline-block w-25" name="team1_score" min="0" required>
+                                                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_score" min="0" value="0" required>
                                             </div>
                                             <div class="col-1 text-center">:</div>
                                             <div class="col">
-                                                <input type="number" class="form-control d-inline-block w-25" name="team2_score" min="0" required>
+                                                <input type="number" class="form-control d-inline-block game-input" name="team2_score" min="0" value="0" required>
                                             </div>
                                         </div>
                                         
                                         <!-- Sets Container -->
                                         <div id="sets-container">
                                             <div class="set-container mb-4">
+                                                <!-- Set Score -->
                                                 <div class="d-flex justify-content-between align-items-center mb-3">
-                                                    <button class="btn btn-sm mx-auto" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-set-1">
+                                                    <button class="btn btn-sm mx-auto" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-games-1">
                                                         <h6 class="text-center m-0">Set 1</h6>
                                                     </button>
                                                 </div>
-                                                <div class="collapse show" id="collapse-set-1">
-                                                <!-- Set Score -->
-                                                <div class="set-row row mb-3 align-items-center">
+                                                <div class="set-row row mb-4 align-items-center">
                                                     <div class="col text-end">
-                                                        <input type="number" class="form-control d-inline-block w-25" name="team1_set1" min="0" max="99" required>
+                                                        <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set1" min="0" max="99" value="0" required readonly>
                                                     </div>
                                                     <div class="col-1 text-center">:</div>
                                                     <div class="col">
-                                                        <input type="number" class="form-control d-inline-block w-25" name="team2_set1" min="0" max="99" required>
+                                                        <input type="number" class="form-control d-inline-block game-input" name="team2_set1" min="0" max="99" value="0" required readonly>
                                                     </div>
                                                 </div>
-                                                <!-- Games Container -->
-                                                <div class="games-container" id="games-container-1">
-                                                    <div class="game-row mb-2 align-items-center">
-                                                        
-                                                            <div class="mx-auto row">
-                                                                <div class="col row">
-                                                                    <div class="col">
-                                                                        <span class="badge bg-secondary">Game 1</span>
-                                                                    </div>
-                                                                    <div class="col text-end">
-                                                                        <input type="number" class="form-control d-inline-block w-25" name="team1_set1_game1" min="0" max="99" required>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-1 text-center">:</div>
-                                                                <div class="col row">
-                                                                    <div class="col">
-                                                                        <input type="number" class="form-control d-inline-block w-25" name="team2_set1_game1" min="0" max="99" required>
-                                                                    </div>
-                                                                    <div class="col text-end">
-                                                                        <button type="button" class="btn btn-sm btn-outline-danger remove-game">×</button>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        
-                                                    </div>
-                                                </div>
-                                                <div class="text-center mt-2">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary add-game" data-set="1">Add Game</button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="text-center mt-3">
-                                            <button type="button" class="btn btn-secondary" id="addSetBtn">Add Set</button>
-                                            <button type="submit" class="btn btn-primary ms-2">Submit Result</button>
-                                        </div>
-                                    </form>
-
-                                    <script>
-                                        let setCount = 1;
-                                        let gameCounts = { 1: 1 };
-
-                                        function calculateSetScore(setNum) {
-                                            const gamesContainer = document.getElementById(`games-container-${setNum}`);
-                                            const games = gamesContainer.getElementsByClassName('game-row');
-                                            let team1Wins = 0;
-                                            let team2Wins = 0;
-
-                                            for (let game of games) {
-                                                const team1Score = parseInt(game.querySelector(`.col.row input[name^="team1_set${setNum}_game"]`).value) || 0;
-                                                const team2Score = parseInt(game.querySelector(`.col.row input[name^="team2_set${setNum}_game"]`).value) || 0;
-                                                
-                                                if (team1Score > team2Score) team1Wins++;
-                                                if (team2Score > team1Score) team2Wins++;
-                                            }
-
-                                            document.querySelector(`input[name="team1_set${setNum}"]`).value = team1Wins;
-                                            document.querySelector(`input[name="team2_set${setNum}"]`).value = team2Wins;
-                                            calculateMatchScore();
-                                        }
-
-                                        function calculateMatchScore() {
-                                            const setsContainer = document.getElementById('sets-container');
-                                            const sets = setsContainer.getElementsByClassName('set-container');
-                                            let team1Sets = 0;
-                                            let team2Sets = 0;
-
-                                            for (let set of sets) {
-                                                const setNum = set.querySelector('h6').textContent.split(' ')[1];
-                                                const team1Score = parseInt(set.querySelector(`input[name="team1_set${setNum}"]`).value) || 0;
-                                                const team2Score = parseInt(set.querySelector(`input[name="team2_set${setNum}"]`).value) || 0;
-                                                
-                                                if (team1Score > team2Score) team1Sets++;
-                                                if (team2Score > team1Score) team2Sets++;
-                                            }
-
-                                            document.querySelector('input[name="team1_score"]').value = team1Sets;
-                                            document.querySelector('input[name="team2_score"]').value = team2Sets;
-                                        }
-
-                                        // Update scores when game scores change
-                                        document.addEventListener('input', function(e) {
-                                            if (e.target.name && e.target.name.includes('game')) {
-                                                const setNum = e.target.name.split('_')[1].replace('set', '');
-                                                calculateSetScore(setNum);
-                                            }
-                                        });
-
-                                        // Make set and match score inputs readonly
-                                        document.querySelector('input[name="team1_score"]').readOnly = true;
-                                        document.querySelector('input[name="team2_score"]').readOnly = true;
-                                        document.querySelector('input[name="team1_set1"]').readOnly = true;
-                                        document.querySelector('input[name="team2_set1"]').readOnly = true;
-
-                                        // Add Set Button
-                                        document.getElementById('addSetBtn').addEventListener('click', function() {
-                                            setCount++;
-                                            gameCounts[setCount] = 1;
-                                            const container = document.getElementById('sets-container');
-                                            const newSet = document.createElement('div');
-                                            newSet.className = 'set-container mb-4';
-                                            newSet.innerHTML = `
-                                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                                    <button class="btn btn-sm btn-link" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-set-${setCount}">
-                                                        <h6 class="text-center m-0">Set ${setCount}</h6>
-                                                    </button>
-                                                    <button type="button" class="btn btn-sm btn-outline-danger remove-set">×</button>
-                                                </div>
-                                                <div class="collapse show" id="collapse-set-${setCount}">
-                                                    <div class="set-row row mb-3 align-items-center">
-                                                    <div class="col text-end">
-                                                        <input type="number" class="form-control d-inline-block w-25" name="team1_set${setCount}" min="0" max="99" required readonly>
-                                                    </div>
-                                                    <div class="col-1 text-center">:</div>
-                                                    <div class="col">
-                                                        <input type="number" class="form-control d-inline-block w-25" name="team2_set${setCount}" min="0" max="99" required readonly>
-                                                    </div>
-                                                </div>
-                                                <div class="games-container" id="games-container-${setCount}">
-                                                    <div class="game-row mb-2 align-items-center">
-                                                        <div class="mx-auto row">
-                                                            <div class="col row">
-                                                                <div class="col">
-                                                                    <span class="badge bg-secondary">Game 1</span>
-                                                                </div>
-                                                                <div class="col text-end">
-                                                                    <input type="number" class="form-control d-inline-block w-25" name="team1_set${setCount}_game1" min="0" max="99" required>
-                                                                </div>
-                                                            </div>
-                                                            <div class="col-1 text-center">:</div>
-                                                            <div class="col row">
-                                                                <div class="col">
-                                                                    <input type="number" class="form-control d-inline-block w-25" name="team2_set${setCount}_game1" min="0" max="99" required>
-                                                                </div>
-                                                                <div class="col text-end">
-                                                                    <button type="button" class="btn btn-sm btn-outline-danger remove-game">×</button>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="text-center mt-2">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary add-game" data-set="${setCount}">Add Game</button>
-                                                </div>
-                                            `;
-                                            container.appendChild(newSet);
-                                        });
-
-                                        // Add Game Button
-                                        document.addEventListener('click', function(e) {
-                                            if (e.target.classList.contains('add-game')) {
-                                                const setNum = e.target.dataset.set;
-                                                gameCounts[setNum]++;
-                                                const container = document.getElementById(`games-container-${setNum}`);
-                                                const newGame = document.createElement('div');
-                                                newGame.className = 'game-row mb-2 align-items-center';
-                                                newGame.innerHTML = `
-                                                    <div class="mx-auto row">
-                                                        <div class="col row">
+                                                <div class="collapse show" id="collapse-games-1">
+                                                    <div class="games-container" id="games-container-1">
+                                                        <div class="game-row row mb-2 align-items-center">
                                                             <div class="col">
-                                                                <span class="badge bg-secondary">Game ${gameCounts[setNum]}</span>
+                                                                <span class="badge bg-secondary">Game 1</span>
                                                             </div>
                                                             <div class="col text-end">
-                                                                <input type="number" class="form-control d-inline-block w-25" name="team1_set${setNum}_game${gameCounts[setNum]}" min="0" max="99" required>
+                                                                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set1_game1" min="0" max="99" value="0" required>
                                                             </div>
-                                                        </div>
-                                                        <div class="col-1 text-center">:</div>
-                                                        <div class="col row">
+                                                            <div class="col-1 text-center">:</div>
                                                             <div class="col">
-                                                                <input type="number" class="form-control d-inline-block w-25" name="team2_set${setNum}_game${gameCounts[setNum]}" min="0" max="99" required>
+                                                                <input type="number" class="form-control d-inline-block game-input" name="team2_set1_game1" min="0" max="99" value="0" required>
                                                             </div>
                                                             <div class="col text-end">
                                                                 <button type="button" class="btn btn-sm btn-outline-danger remove-game">×</button>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                `;
-                                                container.appendChild(newGame);
-                                            }
-                                        });
+                                                    <div class="text-center mt-2">
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary add-game" data-set="1">Add Game</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-3">
+                                            <button type="button" class="btn btn-secondary" id="addSetBtn">Add Set</button>
+                                            <button type="submit" class="btn btn-primary ms-2">Submit Result</button>
+                                        </div>
+                                    </form>
 
-                                        // Remove Set Button
-                                        document.addEventListener('click', function(e) {
-                                            if (e.target.classList.contains('remove-set')) {
-                                                const setContainer = e.target.closest('.set-container');
-                                                if (document.getElementsByClassName('set-container').length > 1) {
-                                                    setContainer.remove();
-                                                    calculateMatchScore();
-                                                }
-                                            }
-                                        });
-
-                                        // Remove Game Button
-                                        document.addEventListener('click', function(e) {
-                                            if (e.target.classList.contains('remove-game')) {
-                                                const gameRow = e.target.closest('.game-row');
-                                                const setNum = gameRow.querySelector('input').name.split('_')[1].replace('set', '');
-                                                if (gameRow.parentElement.children.length > 1) {
-                                                    gameRow.remove();
-                                                    calculateSetScore(setNum);
-                                                }
-                                            }
-                                        });
-                                    </script>
+                                    <script src="{% static 'js/game-scoring.js' %}"></script>
                                 </div>
                             </div>
                         </div>
