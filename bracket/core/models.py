@@ -105,12 +105,9 @@ class TeamPlayer(models.Model):
         Team, on_delete=models.CASCADE, related_name="players", db_column="idTeam"
     )
     role = models.CharField(
-        max_length=50, 
-        db_column="role", 
-        choices=TEAM_ROLES,
-        default="member"
-        )
-    
+        max_length=50, db_column="role", choices=TEAM_ROLES, default="member"
+    )
+
     date_joined = models.DateTimeField(auto_now_add=True, db_column="dateJoined")
 
     class Meta:
@@ -118,6 +115,23 @@ class TeamPlayer(models.Model):
 
 
 class Tournament(models.Model):
+    TOURNAMENT_MODES = [
+        ("bracket", "Bracket"),
+        ("bracket_groups", "Bracket with Groups"),
+        ("league", "League"),
+    ]
+
+    SEEDING_METHODS = [
+        ("random", "Random"),
+        ("manual", "Manual"),
+    ]
+    STATUS_CHOICES = [
+        ("registration", "Registration Open"),
+        ("scheduled", "Scheduled"),
+        ("ongoing", "In Progress"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ]
     id = models.AutoField(primary_key=True, db_column="idTournament")
     name = models.CharField(max_length=50, db_column="name")
     discipline = models.ForeignKey(
@@ -126,8 +140,59 @@ class Tournament(models.Model):
         related_name="tournaments",
         db_column="idDiscipline",
     )
+    description = models.CharField(
+        max_length=300, db_column="description", null=True, blank=True
+    )
     tournament_mode = models.CharField(
-        max_length=50, db_column="tournamentMode", null=True, blank=True
+        max_length=50,
+        db_column="tournamentMode",
+        choices=TOURNAMENT_MODES,
+        default="ladder",
+    )
+    size = models.IntegerField(db_column="size")
+    seeding_method = models.CharField(
+        max_length=20,
+        db_column="seedingMethod",
+        choices=SEEDING_METHODS,
+        default="random",
+        null=True,
+        blank=True,
+    )
+    start_date = models.DateField(db_column="startDate", null=True, blank=True)
+    end_date = models.DateField(db_column="endDate", null=True, blank=True)
+    registration_deadline = models.DateField(
+        db_column="registrationDeadline", null=True, blank=True
+    )
+    team_size = models.IntegerField(db_column="teamSize", default=5)
+    allow_non_registered = models.BooleanField(
+        db_column="allowNonRegistered", default=False
+    )
+    is_public = models.BooleanField(db_column="isPublic", default=True)
+
+    # Group-specific fields (for bracket_groups)
+    group_count = models.IntegerField(db_column="groupCount", null=True, blank=True)
+    teams_advancing = models.IntegerField(
+        db_column="teamsAdvancing", null=True, blank=True
+    )
+
+    # League-specific fields
+    round_format = models.CharField(
+        max_length=20, db_column="roundFormat", null=True, blank=True
+    )
+    points_win = models.IntegerField(
+        db_column="pointsWin", default=3, null=True, blank=True
+    )
+    points_draw = models.IntegerField(
+        db_column="pointsDraw", default=1, null=True, blank=True
+    )
+    points_loss = models.IntegerField(
+        db_column="pointsLoss", default=0, null=True, blank=True
+    )
+    status = models.CharField(
+        max_length=20,
+        db_column="status",
+        choices=STATUS_CHOICES,
+        default="registration",
     )
 
     class Meta:
@@ -205,6 +270,7 @@ class JoinTournamentRequest(models.Model):
     class Meta:
         db_table = "join_tournament_requests"
         unique_together = (("team", "tournament", "id"),)
+
 
 class JoinTeamRequest(models.Model):
     id = models.AutoField(primary_key=True, db_column="idRequest")
