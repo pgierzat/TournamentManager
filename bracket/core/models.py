@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth import get_user_model
 from django.conf import settings
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 User = get_user_model()
 
@@ -115,6 +116,7 @@ class TeamPlayer(models.Model):
 
 
 class Tournament(models.Model):
+
     TOURNAMENT_MODES = [
         ("bracket", "Bracket"),
         ("bracket_groups", "Bracket with Groups"),
@@ -125,6 +127,7 @@ class Tournament(models.Model):
         ("random", "Random"),
         ("manual", "Manual"),
     ]
+
     STATUS_CHOICES = [
         ("registration", "Registration Open"),
         ("scheduled", "Scheduled"),
@@ -134,6 +137,12 @@ class Tournament(models.Model):
     ]
     id = models.AutoField(primary_key=True, db_column="idTournament")
     name = models.CharField(max_length=50, db_column="name")
+    structure = models.JSONField(db_column="structure")
+    score_depth = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3)],
+        default=1,
+        db_column="score_depth",
+    )
     discipline = models.ForeignKey(
         Discipline,
         on_delete=models.CASCADE,
