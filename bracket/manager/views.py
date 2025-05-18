@@ -2,6 +2,8 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from core.models import Tournament, Discipline, TournamentTeam, Team, TeamPlayer
+from django.utils import timezone
+from datetime import date
 
 # Create your views here.
 
@@ -13,17 +15,22 @@ def create_tournament_view(request):
 
 @login_required(login_url="core:login")
 def join_tournament_view(request):
-    # Get filter parameters
+
+    current_date = date.today()
+    tournaments_to_update = Tournament.objects.filter(
+        status="registration", registration_deadline__lt=current_date
+    )
+    for tournament in tournaments_to_update:
+        tournament.status = "ongoing"
+        tournament.save()
     search_query = request.GET.get("search", "")
     selected_discipline = request.GET.get("discipline", "")
     selected_type = request.GET.get("type", "")
 
-    # Base query - only show available tournaments
     tournaments = Tournament.objects.filter(
         is_public=True,
     ).exclude(status="completed")
 
-    # Apply filters if provided
     if search_query:
         tournaments = tournaments.filter(name__icontains=search_query)
 
@@ -33,29 +40,38 @@ def join_tournament_view(request):
     if selected_type:
         tournaments = tournaments.filter(tournament_mode=selected_type)
 
-    # Get teams owned by the user for the join modal
     user_teams = Team.objects.filter(owner__user=request.user).distinct()
 
-    # Get all disciplines for the filter dropdown
     disciplines = Discipline.objects.all()
 
-    # Handle form submission for joining tournaments
     if request.method == "POST":
         tournament_id = request.POST.get("tournament_id")
         team_id = request.POST.get("team_id")
 
         try:
             tournament = Tournament.objects.get(id=tournament_id)
-            team = Team.objects.get(id=team_id)
+            if tournament.status != "registration":
+                messages.error(request, "Registration for this tournament is closed.")
+                return redirect("manager:join-tournament")
+            if (
+                tournament.registration_deadline
+                and tournament.registration_deadline < current_date
+            ):
+                tournament.status = "ongoing"
+                tournament.save()
+                messages.error(
+                    request,
+                    f"Registration for {tournament.name} has closed. The deadline was {tournament.registration_deadline}.",
+                )
+                return redirect("manager:join-tournament")
 
-            # Check if the team already joined
+            team = Team.objects.get(id=team_id)
             if TournamentTeam.objects.filter(tournament=tournament, team=team).exists():
                 messages.warning(
                     request,
                     f"Your team '{team.name}' is already registered for this tournament.",
                 )
             else:
-                # Check team size requirements
                 team_players_count = TeamPlayer.objects.filter(team=team).count()
                 if team_players_count < tournament.team_size:
                     messages.error(
@@ -63,7 +79,6 @@ def join_tournament_view(request):
                         f"Your team doesn't have enough players. You need {tournament.team_size} players.",
                     )
                 else:
-                    # Register the team for the tournament
                     TournamentTeam.objects.create(
                         tournament=tournament,
                         team=team,
@@ -90,17 +105,7 @@ def join_tournament_view(request):
         "search_query": search_query,
         "selected_discipline": selected_discipline,
         "selected_type": selected_type,
-    }
-
-    return render(request, "manager/join-tournament.html", context)
-
-    context = {
-        "tournaments": tournaments,
-        "user_teams": user_teams,
-        "disciplines": disciplines,
-        "search_query": search_query,
-        "selected_discipline": selected_discipline,
-        "selected_type": selected_type,
+        "current_date": current_date,
     }
 
     return render(request, "manager/join-tournament.html", context)
