@@ -11307,3 +11307,19 @@ body {
 .team-link:hover {
   color: var(--bs-primary);
 }
+
+.header-separator {
+  width: 80%;
+}
+
+.game-input {
+  width: 5rem;
+}
+
+.game-input-win {
+  border-color: var(--bs-success);
+}
+
+.game-input-lose {
+  border-color: var(--bs-danger);
+}
