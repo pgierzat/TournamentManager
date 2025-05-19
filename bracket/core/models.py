@@ -325,12 +325,6 @@ class Statistic(models.Model):
         related_name="statistics",
         db_column="idStatisticType",
     )
-    discipline = models.ForeignKey(
-        Discipline,
-        on_delete=models.CASCADE,
-        related_name="statistics",
-        db_column="idDiscipline",
-    )
     value = models.FloatField(db_column="value")
     game = models.ForeignKey(
         Game, on_delete=models.CASCADE, related_name="statistics", db_column="idGame"
@@ -344,7 +338,7 @@ class Statistic(models.Model):
 
     class Meta:
         db_table = "statistics"
-        unique_together = (("statistic_type", "discipline", "game", "team_player"),)
+        unique_together = (("statistic_type", "game", "team_player"),)
 
 
 class TeamStateGame(models.Model):

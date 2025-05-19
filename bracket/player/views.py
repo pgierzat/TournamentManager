@@ -1,10 +1,11 @@
+from itertools import chain
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic
 from django.db.models import Q
 from django.http import HttpResponse
 from django.urls import reverse
@@ -12,6 +13,7 @@ from player.forms import TeamRoleForm
 from player.services import change_team_role, set_new_team_owner
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 import random
+
 
 @login_required(login_url='core:login')
 def create_team_view(request):
@@ -460,12 +462,69 @@ def game_view(request, game_id=None):
 
         print(result_data)
 
+    team1_players = TeamPlayer.objects.filter(team=game.team1.team).all()
+    team2_players = TeamPlayer.objects.filter(team=game.team2.team).all()
+
+    for player in chain(team1_players, team2_players):
+        stats = Statistic.objects.filter(team_player=player).all()
+        player.stats = stats
+
+    available_statistics = StatisticType.objects.filter(discipline=game.tournament.discipline).all()
+
     context = {
         "game": game,
         "team1": game.team1.team,
         "team2": game.team2.team,
         "date": game.date,
+        "team1_players": team1_players,
+        "team2_players": team2_players,
+        "available_statistics": available_statistics,
         "depth": 3
     }
 
     return render(request, "game.html", context)
+
+@login_required(login_url='core:login')
+def update_statistic_view(request, game_id):
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+    
+    game = Game.objects.filter(id=game_id).first()
+    if not game:
+        return HttpResponse(status=404)
+    
+    player_id = request.POST.get('player_id')
+    stat_type_id = request.POST.get('stat_type')
+    value = request.POST.get('stat_value')
+
+    if not all([player_id, stat_type_id, value]):
+        return HttpResponse(status=400)
+
+    try:
+        print(player_id)
+        player = TeamPlayer.objects.get(id=player_id)
+        stat_type = StatisticType.objects.get(id=stat_type_id)
+        
+        # Create or update statistic
+        Statistic.objects.update_or_create(
+            team_player=player,
+            game=game,
+            statistic_type=stat_type,
+            defaults={'value': value}
+        )
+        
+        return HttpResponse(status=200)
+    except (TeamPlayer.DoesNotExist, StatisticType.DoesNotExist) as e:
+        print(f"Error: {str(e)}")  # Add logging to help debug
+        return HttpResponse(status=404)
+    
+def delete_statistic_view(request, game_id, statistic_id):
+    if request.method != "DELETE":
+        return HttpResponse(status=405)
+    
+    try:
+        statistic = Statistic.objects.get(id=statistic_id)
+        statistic.delete()
+        return HttpResponse(status=200)
+    except Statistic.DoesNotExist:
+        return HttpResponse(status=404)

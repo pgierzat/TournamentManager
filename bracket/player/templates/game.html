@@ -216,7 +216,89 @@
                                         </div>
                                     </form>
 
+                                    <!-- Player Statistics -->
+                                    <h3 class="text-center font-weight-light my-4">Players</h3>
+                                    <hr class="header-separator mx-auto">
+                                    <div class="row mt-5">
+                                        <div class="col-md-6">
+                                            <div class="list-group">
+                                                {% for player in team1_players %}
+                                                <button type="button" class="list-group-item list-group-item-action player-stats-btn"
+                                                        data-bs-toggle="modal" data-bs-target="#statsModal"
+                                                        data-player-id="{{ player.id }}"
+                                                        data-player-name="{{ player.player.nick }}">
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <span class="player-nick">{{ player.player.nick }}</span>
+                                                        <div class="text-muted">
+                                                            {% for stat in player.stats %}
+                                                            <div class="stat-display" 
+                                                                  data-stat-name="{{ stat.statistic_type.name|lower }}"
+                                                                  data-stat-id="{{ stat.id }}">{{ stat.value }}</div>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="list-group">
+                                                {% for player in team2_players %}
+                                                <button type="button" class="list-group-item list-group-item-action player-stats-btn"
+                                                        data-bs-toggle="modal" data-bs-target="#statsModal"
+                                                        data-player-id="{{ player.id }}"
+                                                        data-player-name="{{ player.player.nick }}">
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <span>{{ player.player.nick }}</span>
+                                                        <div class="text-muted">
+                                                            {% for stat in player.stats %}
+                                                            <div class="stat-display" 
+                                                                data-stat-name="{{ stat.statistic_type.name|lower }}"
+                                                                data-stat-id="{{ stat.id }}">{{ stat.value }}</div>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Statistics Modal -->
+                                    <div class="modal fade" id="statsModal" tabindex="-1" aria-labelledby="statsModalLabel" aria-hidden="true" data-game-id="{{ game.id }}">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="statsModalLabel">Player Statistics</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <form id="statsForm">
+                                                        <input type="hidden" id="playerStatsId" name="player_id">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Statistic Type</label>
+                                                            <select class="form-select" name="stat_type" required>
+                                                                {% for stat in available_statistics %}
+                                                                <option value="{{ stat.id }}">{{ stat.name }}</option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Value</label>
+                                                            <input type="number" class="form-control" name="stat_value" required min="0">
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                    <button type="button" class="btn btn-primary" id="saveStats">Save Statistics</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     <script src="{% static 'js/game-scoring.js' %}"></script>
+                                    <script src="{% static 'js/player-statistics.js' %}"></script>
                                 </div>
                             </div>
                         </div>

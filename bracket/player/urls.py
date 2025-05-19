@@ -16,4 +16,6 @@ urlpatterns = [
     path("leave-team/", views.leave_team_view, name="leave_team"),
     path("my-teams/", views.my_teams_view, name="my_teams"),
     path("game/<int:game_id>/", views.game_view, name="game"),
+    path("game/<int:game_id>/statistic/", views.update_statistic_view, name="statistic"),
+    path("game/<int:game_id>/statistic/<int:statistic_id>/", views.delete_statistic_view, name="delete_statistic"),
 ]
