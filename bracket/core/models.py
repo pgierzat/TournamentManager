@@ -10,6 +10,7 @@ User = get_user_model()
 class Player(models.Model):
     id = models.AutoField(primary_key=True, db_column="idPlayer")
     nick = models.CharField(max_length=50, db_column="nick")
+    is_virtual = models.BooleanField(db_column="isVirtual", default=False)
 
     class Meta:
         db_table = "players"

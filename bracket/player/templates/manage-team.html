@@ -134,18 +134,47 @@
                             <div class="card shadow-lg border-0 rounded-lg mt-5">
                                 <div class="card-header">
                                     <div class="row mt-4">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
-                                            <h3 class="text-center font-weight-light">{{ team.name }}</h3>
-                                        </div>
                                         <div class="text-center col-4">
                                             <form action="{% url 'player:leave_team' %}" method="post" style="display:inline;">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="team_id" value="{{ team.id }}">
                                                 <input type="hidden" name="next" value="{{ request.path }}">
-                                                <button type="submit" name="cancel-request" class="btn btn-sm btn-danger">
-                                                    <i class="fas fa-user-plus"></i> Leave Team
+                                                <button type="submit" name="cancel-request" class="btn btn-danger">
+                                                    <i class="fas fa-x"></i> Leave Team
                                                 </button>
+                                            </form>
+                                        </div>
+                                        <div class="col-4">
+                                            <h3 class="text-center font-weight-light">{{ team.name }}</h3>
+                                        </div>
+                                        <div class="text-center col-4">
+                                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addVirtualPlayerModal">
+                                                <i class="fas fa-user-plus"></i> Add Virtual Player
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Virtual Player Modal -->
+                                <div class="modal fade" id="addVirtualPlayerModal" tabindex="-1" aria-labelledby="addVirtualPlayerModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="addVirtualPlayerModalLabel">Add Virtual Player</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <form action="{% url 'player:add_virtual_player' team.id %}" method="post">
+                                                {% csrf_token %}
+                                                <div class="modal-body">
+                                                    <div class="mb-3">
+                                                        <label for="virtualPlayerName" class="form-label">Player Name</label>
+                                                        <input type="text" class="form-control" id="virtualPlayerName" name="virtual_player_name" required>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                    <button type="submit" class="btn btn-primary">Add Player</button>
+                                                </div>
                                             </form>
                                         </div>
                                     </div>
@@ -187,10 +216,14 @@
                                                                 {{ player.player.nick }}
                                                             </td>
                                                             <td>
+                                                                {% if not player.player.is_virtual %}
                                                                 <form method="post" action="{% url 'player:manage_team' team.id %}">
                                                                     {% csrf_token %}
                                                                     {{ player.form }}
                                                                 </form>
+                                                                {% else %}
+                                                                <span class="text-muted">Virtual player</span>
+                                                                {% endif %}
                                                             </td>
                                                             <td>{{ player.date_joined|date:" j F Y"}}</td>
                                                         </tr>

@@ -206,9 +206,7 @@ def manage_team_view(request, team_id=None):
         player_account = Account.objects.filter(player__id = player_id).first()
 
         try:
-            print(team_id, player_id, new_role)
             change_team_role(team_id, player_id, new_role)
-            print(TeamPlayer.objects.filter(player_id=player_id, team_id=team_id).first().role)
 
         except VirtualPlayerCannotBeOwner as e:
             messages.error(e)
@@ -392,7 +390,6 @@ def game_view(request, game_id=None):
         result_data = {}
 
         if depth == 1:
-            # Mecz bez setów — najniższy poziom
             team1_score = int(request.POST.get("team1_score", 0))
             team2_score = int(request.POST.get("team2_score", 2))
 
@@ -402,7 +399,6 @@ def game_view(request, game_id=None):
             }
 
         elif depth == 2:
-            # Mecz z setami — każdy set to pod-poziom
             set_count = len([key for key in request.POST.keys() if key.startswith("team1_set")])
             sets = []
 
@@ -412,10 +408,9 @@ def game_view(request, game_id=None):
 
                 sets.append({
                     "result": [team1, team2],
-                    "details": []  # brak gier wewnątrz seta
+                    "details": []
                 })
 
-            # Wynik meczu = liczba wygranych setów
             team1_sets_won = sum(1 for s in sets if s["result"][0] > s["result"][1])
             team2_sets_won = sum(1 for s in sets if s["result"][1] > s["result"][0])
 
@@ -425,7 +420,6 @@ def game_view(request, game_id=None):
             }
 
         elif depth == 3:
-            # Mecz z grami w setach
             set_count = len([key for key in request.POST.keys() if key.startswith("team1_set") and key.count("_") == 1])
             sets = []
 
@@ -439,10 +433,9 @@ def game_view(request, game_id=None):
 
                     games.append({
                         "result": [team1, team2],
-                        "details": []  # gra to najniższy poziom
+                        "details": []
                     })
 
-                # Wynik seta = liczba wygranych gier
                 team1_games_won = sum(1 for g in games if g["result"][0] > g["result"][1])
                 team2_games_won = sum(1 for g in games if g["result"][1] > g["result"][0])
 
@@ -451,7 +444,6 @@ def game_view(request, game_id=None):
                     "details": games
                 })
 
-            # Wynik meczu = liczba wygranych setów
             team1_sets_won = sum(1 for s in sets if s["result"][0] > s["result"][1])
             team2_sets_won = sum(1 for s in sets if s["result"][1] > s["result"][0])
 
@@ -528,3 +520,42 @@ def delete_statistic_view(request, game_id, statistic_id):
         return HttpResponse(status=200)
     except Statistic.DoesNotExist:
         return HttpResponse(status=404)
+
+@login_required(login_url='core:login')
+def add_virtual_player_view(request, team_id):
+    if request.method == "POST":
+        team = Team.objects.filter(id=team_id).first()
+        user = request.user
+        account = Account.objects.filter(user=user).first()
+        
+        if team.owner != account:
+            messages.error(request, "Only team owner can add virtual players")
+            return redirect("core:index")
+        
+        try:
+            virtual_player_name = request.POST.get("virtual_player_name")
+            if not virtual_player_name:
+                messages.error(request, "Player name is required")
+                return redirect(reverse("player:manage_team", args=[team_id]))
+            
+            # Create virtual player
+            virtual_player = Player.objects.create(
+                nick=virtual_player_name,
+                is_virtual=True
+            )
+            
+            # Add player to team
+            TeamPlayer.objects.create(
+                team=team,
+                player=virtual_player,
+                role="member"
+            )
+            
+            messages.success(request, f"Virtual player {virtual_player_name} added successfully")
+            
+        except Exception as e:
+            messages.error(request, f"Error adding virtual player: {str(e)}")
+        
+        return redirect(reverse("player:manage_team", args=[team_id]))
+    
+    return redirect("core:index")
