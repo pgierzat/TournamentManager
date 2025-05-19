@@ -2,6 +2,8 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from core.models import Tournament, Discipline, TournamentTeam, Team, TeamPlayer
+from player.generator.bracket_generator import BracketGenerator
+from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
 
@@ -58,6 +60,12 @@ def join_tournament_view(request):
                 and tournament.registration_deadline < current_date
             ):
                 tournament.status = "ongoing"
+                if tournament.tournament_mode == "bracket":
+                    generator = BracketGenerator(TournamentTeam.objects.filter(tournament=tournament))
+                    tournament.structure = generator.generate()
+                else:
+                    generator = GroupGenerator(TournamentTeam.objects.filter(tournament=tournament))
+                    tournament.structure = generator.generate()
                 tournament.save()
                 messages.error(
                     request,

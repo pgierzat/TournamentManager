@@ -137,7 +137,7 @@ class Tournament(models.Model):
     ]
     id = models.AutoField(primary_key=True, db_column="idTournament")
     name = models.CharField(max_length=50, db_column="name")
-    structure = models.JSONField(db_column="structure")
+    structure = models.JSONField(db_column="structure", null=True, blank=True)
     score_depth = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(3)],
         default=1,
