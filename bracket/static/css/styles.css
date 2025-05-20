@@ -15,11 +15,13 @@
   --bs-indigo: #6610f2;
   --bs-purple: #6f42c1;
   --bs-pink: #d63384;
-  --bs-red: #dc3545;
+  --bs-red: #d55f5f;
+  --bs-light-red: #f89aa4;
   --bs-orange: #fd7e14;
   --bs-yellow: #ffc107;
   --bs-green: #198754;
   --bs-teal: #20c997;
+  --bs-light-green: #a7ffb4;
   --bs-cyan: #0dcaf0;
   --bs-black: #000;
   --bs-white: #fff;
@@ -4250,29 +4252,7 @@ textarea.form-control-lg {
   transform: scale(1.02);
 }
 
-/* .card-3-tile-dashboard {
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  height: 40vh;
-  border-radius: var(--bs-border-radius-lg);
-  transition: transform .3s ease-in-out;
-.card-tournaments {
-  background-image: url('../img/tournaments_card.png');
-}
-
-.card-teams {
-  background-image: url('../img/teams_card.png');
-}
-
-.card-players {
-  background-image: url('../img/players_card.png');
-}
-
-.card-my-profile {
-  background-image: url('../img/my_profile_card.png');
-}
-
+/*
 .card-title {
   margin-bottom: var(--bs-card-title-spacer-y);
 }
@@ -4558,8 +4538,8 @@ textarea.form-control-lg {
   float: left;
   padding-right: var(--bs-breadcrumb-item-padding-x);
   color: var(--bs-breadcrumb-divider-color);
-  content: var(--bs-breadcrumb-divider, "/") /* rtl: var(--bs-breadcrumb-divider, "/") */;
-}
+  content: var(--bs-breadcrumb-divider, "/") /* rtl: var(--bs-breadcrumb-divider, "/") ;
+}*/
 .breadcrumb-item.active {
   color: var(--bs-breadcrumb-item-active-color);
 }
@@ -11341,4 +11321,39 @@ body {
 .player-nick {
 
   padding: 0.25rem 0.5rem;;
+}
+
+.player-container {
+    min-height: 200px;
+    border: 1px dashed #ccc;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.player-item {
+    padding: 8px;
+    margin: 4px 0;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    cursor: move;
+}
+
+.player-container.dragover-available {
+    background-color: var(--bs-light-green);
+    border: 2px dashed var(--bs-success);
+}
+
+.player-container.dragover-full{
+    background-color: var(--bs-light-red);
+    border: 2px dashed var(--bs-danger);
+}
+
+.slow-fade {
+  transition: opacity 0.5s ease-in-out !important;
+}
+
+.alert {
+  padding: 0.5rem !important;
+  margin-bottom: var(--bs-alert-margin-bottom);
 }

@@ -198,6 +198,12 @@ class Tournament(models.Model):
     points_loss = models.IntegerField(
         db_column="pointsLoss", default=0, null=True, blank=True
     )
+    starting_size = models.IntegerField(
+        db_column="startingSize", null=False, blank=False
+    )
+    bench_size = models.IntegerField(
+        db_column="benchSize", null=True, blank=True
+    )
     status = models.CharField(
         max_length=20,
         db_column="status",

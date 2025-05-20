@@ -5,14 +5,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic, Tournament
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from player.forms import TeamRoleForm
 from player.services import change_team_role, set_new_team_owner
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 import random
+import json
 
 
 @login_required(login_url='core:login')
@@ -559,3 +560,55 @@ def add_virtual_player_view(request, team_id):
         return redirect(reverse("player:manage_team", args=[team_id]))
     
     return redirect("core:index")
+
+@login_required(login_url='core:login')
+def team_tournament_view(request, tournament_id, team_id,):
+    team = Team.objects.filter(id=team_id).first()
+    tournament = Tournament.objects.filter(id=tournament_id).first()
+    
+    if not team:
+        messages.error(request, "Team not found")
+        return redirect("core:index")
+    
+    if not tournament:
+        messages.error(request, "Tournament not found")
+        return redirect("core:index")
+    
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+            starting_players = data.get('starting', [])
+            bench_players = data.get('bench', [])
+            
+            # Validate squad size
+            if len(starting_players) > tournament.startingSize:
+                return JsonResponse({"error": "Too many starting players"}, status=400)
+            if len(bench_players) > tournament.benchSize:
+                return JsonResponse({"error": "Too many bench players"}, status=400)
+            
+            # Update player statuses
+            TeamPlayer.objects.filter(team=team).update(status='out')
+            
+            # Set starting players
+            TeamPlayer.objects.filter(id__in=starting_players).update(status='starting')
+            
+            # Set bench players
+            TeamPlayer.objects.filter(id__in=bench_players).update(status='bench')
+            
+            return JsonResponse({"status": "success"})
+            
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)
+    
+    # Get all players in the team
+    players = TeamPlayer.objects.filter(team=team).all()
+    
+    context = {
+        "team": team,
+        "tournament": tournament,
+        "players": players,
+    }
+    
+    return render(request, "tournament-team.html", context)
