@@ -1,11 +1,19 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from core.models import Tournament, Discipline, TournamentTeam, Team, TeamPlayer
+from core.models import (
+    Tournament,
+    Discipline,
+    TournamentTeam,
+    Team,
+    TeamPlayer,
+    Account,
+)
 from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
+from django.db.models import Q
 
 # Create your views here.
 
@@ -61,10 +69,14 @@ def join_tournament_view(request):
             ):
                 tournament.status = "ongoing"
                 if tournament.tournament_mode == "bracket":
-                    generator = BracketGenerator(TournamentTeam.objects.filter(tournament=tournament))
+                    generator = BracketGenerator(
+                        TournamentTeam.objects.filter(tournament=tournament)
+                    )
                     tournament.structure = generator.generate()
                 else:
-                    generator = GroupGenerator(TournamentTeam.objects.filter(tournament=tournament))
+                    generator = GroupGenerator(
+                        TournamentTeam.objects.filter(tournament=tournament)
+                    )
                     tournament.structure = generator.generate()
                 tournament.save()
                 messages.error(
@@ -264,3 +276,284 @@ def create_league_view(request):
         except Exception as e:
             messages.error(request, f"An error occurred: {str(e)}")
     return render(request, "manager/league-tournament.html", context)
+
+
+@login_required(login_url="core:login")
+def tournament_details_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if the user owns this tournament
+        is_owner = False
+        if hasattr(tournament, "owner"):
+            is_owner = tournament.owner == request.user
+
+        # Check if the user has a team participating in this tournament
+        user_teams = Team.objects.filter(owner__user=request.user).distinct()
+        is_participating = TournamentTeam.objects.filter(
+            tournament=tournament, team__in=user_teams
+        ).exists()
+
+        # Get all participating teams
+        teams = TournamentTeam.objects.filter(tournament=tournament)
+
+        # Get matches related to this tournament
+        matches = []  # This will be filled when you implement the match model
+
+        # Check if user has a team that is playing in any upcoming/active match
+        user_team_playing = False
+        # You'll need to implement this logic when you have the match model
+
+        context = {
+            "tournament": tournament,
+            "is_owner": is_owner,
+            "is_participating": is_participating,
+            "user_teams": user_teams,
+            "teams": teams,
+            "matches": matches,
+            "user_team_playing": user_team_playing,
+        }
+
+        return render(request, "manager/tournament-details.html", context)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def close_registration_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Change tournament status to scheduled
+            tournament.status = "scheduled"
+
+            # Generate the tournament structure based on the tournament mode
+            if tournament.tournament_mode == "bracket":
+                teams = list(TournamentTeam.objects.filter(tournament=tournament))
+                generator = BracketGenerator(teams)
+                tournament.structure = generator.generate()
+            elif tournament.tournament_mode == "bracket_groups":
+                teams = list(TournamentTeam.objects.filter(tournament=tournament))
+                generator = GroupGenerator(
+                    teams, tournament.group_count, tournament.teams_advancing
+                )
+                tournament.structure = generator.generate()
+            elif tournament.tournament_mode == "league":
+                # Generate league structure (implement this based on your needs)
+                pass
+
+            tournament.save()
+            messages.success(
+                request,
+                "Registration closed successfully. Tournament structure has been generated.",
+            )
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def start_tournament_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Start the tournament
+            tournament.status = "ongoing"
+            tournament.save()
+            messages.success(request, "Tournament started successfully.")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def cancel_tournament_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Cancel the tournament
+            tournament.status = "cancelled"
+            tournament.save()
+            messages.success(request, "Tournament cancelled successfully.")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def edit_tournament_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # For now, just redirect back to tournament details
+        # You can implement a full edit form later
+        messages.info(
+            request, "Tournament editing functionality will be implemented soon."
+        )
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def invite_teams_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # For now, just redirect back to tournament details
+        # You can implement team invitation functionality later
+        messages.info(
+            request, "Team invitation functionality will be implemented soon."
+        )
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def manage_seeding_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # For now, just redirect back to tournament details
+        # You can implement seeding management functionality later
+        messages.info(
+            request, "Seeding management functionality will be implemented soon."
+        )
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def remove_team_view(request, tournament_id, team_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is tournament owner
+        if tournament.owner.account.user != request.user:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Remove the team from the tournament
+            tournament_team = TournamentTeam.objects.filter(
+                tournament=tournament, id=team_id
+            ).first()
+
+            if tournament_team:
+                team_name = tournament_team.team.name
+                tournament_team.delete()
+                messages.success(
+                    request,
+                    f"Team '{team_name}' removed from the tournament successfully.",
+                )
+            else:
+                messages.error(request, "Team not found in this tournament.")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def manage_tournament_view(request):
+    user_account = Account.objects.filter(user=request.user).first()
+    user_player = user_account.player if user_account else None
+
+    owned_tournaments = Tournament.objects.filter(owner=user_player)
+
+    player_teams = TeamPlayer.objects.filter(player=user_player).values_list(
+        "team", flat=True
+    )
+
+    tournament_teams = TournamentTeam.objects.filter(team__in=player_teams)
+    participating_tournament_ids = tournament_teams.values_list("tournament", flat=True)
+    print(participating_tournament_ids)
+    participating_tournaments = (
+        Tournament.objects.filter(id__in=participating_tournament_ids)
+        .exclude(status__in=["completed", "cancelled"])
+        .distinct()
+        .order_by("-start_date")
+    )
+    completed_tournaments = (
+        Tournament.objects.filter(
+            Q(owner=user_player) | Q(teams__team__in=player_teams)
+        )
+        .filter(status__in=["completed", "cancelled"])
+        .distinct()
+        .order_by("-end_date")
+    )
+
+    for tournament in participating_tournaments:
+        team_entry = tournament_teams.filter(tournament=tournament).first()
+        if team_entry:
+            tournament.my_team = team_entry.team
+
+    for tournament in completed_tournaments:
+        if tournament.owner != user_player:
+            teams_in_tournament = TournamentTeam.objects.filter(
+                tournament=tournament, team__in=player_teams
+            )
+            if teams_in_tournament.exists():
+                tournament.my_team = teams_in_tournament.first().team
+
+    context = {
+        "owned_tournaments": owned_tournaments,
+        "participating_tournaments": participating_tournaments,
+        "completed_tournaments": completed_tournaments,
+    }
+
+    return render(request, "manager/manage-tournament.html", context)
