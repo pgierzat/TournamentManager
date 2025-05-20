@@ -27,17 +27,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function handleDragOver(e) {
         e.preventDefault();
-        // e.currentTarget.classList.add('dragover');
-
         const container = e.currentTarget;
         const maxPlayers = container.dataset.maxPlayers;
+        const draggingElement = document.querySelector('.dragging');
+        const sourceContainer = draggingElement ? draggingElement.parentElement : null;
 
-        if (maxPlayers == null || container.children.length < maxPlayers) {
+        if (maxPlayers == null || container.children.length < maxPlayers || sourceContainer === container) {
             e.currentTarget.classList.add('dragover-available');
         } else {
             e.currentTarget.classList.add('dragover-full');
         }
-
     }
 
     function handleDragLeave(e) {
@@ -52,10 +51,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const playerId = e.dataTransfer.getData('text/plain');
         const playerElement = document.querySelector(`[data-player-id="${playerId}"]`);
         
-        // Check container limits
         const maxPlayers = container.dataset.maxPlayers;
-        if (maxPlayers && container.children.length >= maxPlayers) {
-            // Show footer for 1 second
+        const sourceContainer = playerElement.parentElement;
+        
+        if (maxPlayers && container.children.length >= maxPlayers && sourceContainer !== container) {
             const card = container.closest('.card');
             const footer = card.querySelector('.card-footer');
             footer.classList.add("show")
