@@ -13,6 +13,7 @@
     <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
     <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
     <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js"></script>
 </head>
 
 <body class="sb-nav-fixed">
@@ -131,96 +132,106 @@
                 <div class="container">
                     <div class="row justify-content-center">
                         <div class="col-lg-10">
-                            <div class="card shadow-lg border-0 rounded-lg mt-5">
-                                <div class="card-header">
-                                    <h3 class="text-center font-weight-light my-4">Team Profile</h3>
+                            <div class="card">
+                                <div class="card shadow-lg border-0 rounded-lg">
+                                    <div class="card-header">
+                                        <h3 class="text-center font-weight-light my-4">Team Profile</h3>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <!-- Left Column - User Info & Friend Request -->
+                                            <div class="col-xl-4">
+                                                <div class="card mb-4">
+                                                    <div class="card-body text-center">
+                                                        <div class="avatar-circle mb-3 mx-auto">
+                                                            <!-- <span class="initials">{{ profile_user.first_name|first }}{{
+                                                                profile_user.last_name|first }}</span> -->
+                                                        </div>
+                                                        <h3 class="mb-0">{{ team.name }}</h3>
+
+                                                        <hr>
+
+                                                        <div class="text-start">
+                                                            <p><strong>Owner:</strong> {{ team.owner.user.username }}</p>
+                                                        </div>
+
+                                                        {% if status == "member" %}
+                                                        <form action="{% url 'player:leave_team' %}" method="post" style="display:inline;">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="team_id" value="{{ team.id }}">
+                                                            <input type="hidden" name="next" value="{{ request.path }}">
+                                                            <button type="submit" name="cancel-request" class="btn btn-sm btn-danger">
+                                                                <i class="fas fa-user-plus"></i> Leave Team
+                                                            </button>
+                                                        </form>
+                                                        {% elif status == "pending" %}
+                                                        <form action="{% url 'player:cancel_join_team_request' %}" method="post" style="display:inline;">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="team_id" value="{{ team.id }}">
+                                                            <input type="hidden" name="next" value="{{ request.path }}">
+                                                            <button type="submit" name="cancel-request" class="btn btn-sm btn-secondary">
+                                                                <i class="fas fa-user-plus"></i> Cancel Request
+                                                            </button>
+                                                        </form>
+                                                        {% elif status == "available" %}
+                                                        <form action="{% url 'player:join_team_request' %}" method="post" style="display:inline;">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="team_id" value="{{ team.id }}">
+                                                            <input type="hidden" name="next" value="{{ request.path }}">
+                                                            <button type="submit" name="cancel-request" class="btn btn-sm btn-primary">
+                                                                <i class="fas fa-user-plus"></i> Join
+                                                            </button>
+                                                        </form>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-xl-8">
+                                                <div class="card mb-4">
+                                                    <div class="card-header text-center">
+                                                        <i class="fas fa-users me-1"></i>
+                                                        Players
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <!-- Players -->
+                                                        <div class="table-responsive">
+                                                            <table class="table table-bordered">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>Username</th>
+                                                                        <th>Role</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {% for player in team_players %}
+                                                                    <tr>
+                                                                        <td>
+                                                                            {% if player.role == "owner" %}
+                                                                            <i class="fas fa-crown"></i>
+                                                                            {% endif %}
+                                                                            {{ player.player.nick }}
+                                                                        </td>
+                                                                        <td>{{ player.role }}</td>
+                                                                    </tr>
+                                                                    {% endfor %}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <!-- Left Column - User Info & Friend Request -->
-                                        <div class="col-xl-4">
-                                            <div class="card mb-4">
-                                                <div class="card-body text-center">
-                                                    <div class="avatar-circle mb-3 mx-auto">
-                                                        <!-- <span class="initials">{{ profile_user.first_name|first }}{{
-                                                            profile_user.last_name|first }}</span> -->
-                                                    </div>
-                                                    <h3 class="mb-0">{{ team.name }}</h3>
+                                <!-- Team Statistics -->
+                                <div class="card">
+                                    <div class="card-header text-center">
+                                        <h3>Team Statistics</h3>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Add team statics view here -->
 
-                                                    <hr>
-
-                                                    <div class="text-start">
-                                                        <p><strong>Owner:</strong> {{ team.owner.user.username }}</p>
-                                                    </div>
-
-                                                    {% if status == "member" %}
-                                                    <form action="{% url 'player:leave_team' %}" method="post" style="display:inline;">
-                                                        {% csrf_token %}
-                                                        <input type="hidden" name="team_id" value="{{ team.id }}">
-                                                        <input type="hidden" name="next" value="{{ request.path }}">
-                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-danger">
-                                                            <i class="fas fa-user-plus"></i> Leave Team
-                                                        </button>
-                                                    </form>
-                                                    {% elif status == "pending" %}
-                                                    <form action="{% url 'player:cancel_join_team_request' %}" method="post" style="display:inline;">
-                                                        {% csrf_token %}
-                                                        <input type="hidden" name="team_id" value="{{ team.id }}">
-                                                        <input type="hidden" name="next" value="{{ request.path }}">
-                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-secondary">
-                                                            <i class="fas fa-user-plus"></i> Cancel Request
-                                                        </button>
-                                                    </form>
-                                                    {% elif status == "available" %}
-                                                    <form action="{% url 'player:join_team_request' %}" method="post" style="display:inline;">
-                                                        {% csrf_token %}
-                                                        <input type="hidden" name="team_id" value="{{ team.id }}">
-                                                        <input type="hidden" name="next" value="{{ request.path }}">
-                                                        <button type="submit" name="cancel-request" class="btn btn-sm btn-primary">
-                                                            <i class="fas fa-user-plus"></i> Join
-                                                        </button>
-                                                    </form>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Middle Column - Stats & Disciplines -->
-                                        <div class="col-xl-8">
-                                            <!-- Player Stats Summary -->
-                                            <div class="card mb-4">
-                                                <div class="card-header text-center">
-                                                    <i class="fas fa-users me-1"></i>
-                                                    Players
-                                                </div>
-                                                <div class="card-body">
-                                                    <!-- Players -->
-                                                    <div class="table-responsive">
-                                                        <table class="table table-bordered">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th>Username</th>
-                                                                    <th>Role</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {% for player in team_players %}
-                                                                <tr>
-                                                                    <td>
-                                                                        {% if player.role == "owner" %}
-                                                                        <i class="fas fa-crown"></i>
-                                                                        {% endif %}
-                                                                        {{ player.player.nick }}
-                                                                    </td>
-                                                                    <td>{{ player.role }}</td>
-                                                                </tr>
-                                                                {% endfor %}
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
