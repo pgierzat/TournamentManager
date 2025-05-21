@@ -230,8 +230,98 @@
                                         <h3>Team Statistics</h3>
                                     </div>
                                     <div class="card-body">
-                                        <!-- Add team statics view here -->
+                                        <!-- Tabs nav -->
+                                        <ul class="nav nav-tabs" role="tablist">
+                                            <li class="nav-item">
+                                                <a class="nav-link active text-decoration-none text-black" data-bs-toggle="tab" href="#total" role="tab">Total</a>
+                                            </li>
+                                            {% for discipline, stats in statistics.items %}
+                                                {% if discipline != 'total' %}
+                                                <li class="nav-item">
+                                                    <a class="nav-link text-decoration-none text-black" data-bs-toggle="tab" href="#{{ discipline|slugify }}" role="tab">
+                                                        {{ discipline }}
+                                                    </a>
+                                                </li>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </ul>
 
+                                        <!-- Tab content -->
+                                        <div class="tab-content">
+                                            <!-- Total stats tab -->
+                                            <div class="tab-pane fade show active" id="total" role="tabpanel">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="card">
+                                                            <div class="card-body">
+                                                                <h5>Total Statistics</h5>
+                                                                <div class="list-group">
+                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                        Total Games
+                                                                        <span class="badge bg-primary rounded-pill">{{ statistics.total.no_games }}</span>
+                                                                    </div>
+                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                        Wins
+                                                                        <span class="badge bg-success rounded-pill">{{ statistics.total.won }}</span>
+                                                                    </div>
+                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                        Losses
+                                                                        <span class="badge bg-danger rounded-pill">{{ statistics.total.lost }}</span>
+                                                                    </div>
+                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                        Goals Scored
+                                                                        <span class="badge bg-info rounded-pill">{{ statistics.total.goals_scored }}</span>
+                                                                    </div>
+                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                        Goals Lost
+                                                                        <span class="badge bg-warning rounded-pill">{{ statistics.total.goals_lost }}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Discipline specific tabs -->
+                                            {% for discipline, stats in statistics.items %}
+                                                {% if discipline != 'total' %}
+                                                <div class="tab-pane fade" id="{{ discipline|slugify }}" role="tabpanel">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="card">
+                                                                <div class="card-body">
+                                                                    <h5>{{ discipline }} Statistics</h5>
+                                                                    <div class="list-group">
+                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                            Total Games
+                                                                            <span class="badge bg-primary rounded-pill">{{ stats.no_games }}</span>
+                                                                        </div>
+                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                            Wins
+                                                                            <span class="badge bg-success rounded-pill">{{ stats.won }}</span>
+                                                                        </div>
+                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                            Losses
+                                                                            <span class="badge bg-danger rounded-pill">{{ stats.lost }}</span>
+                                                                        </div>
+                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                            Goals Scored
+                                                                            <span class="badge bg-info rounded-pill">{{ stats.goals_scored }}</span>
+                                                                        </div>
+                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                            Goals Lost
+                                                                            <span class="badge bg-warning rounded-pill">{{ stats.goals_lost }}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
