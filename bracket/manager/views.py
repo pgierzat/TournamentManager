@@ -8,6 +8,7 @@ from core.models import (
     Team,
     TeamPlayer,
     Account,
+    Player,
 )
 from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
@@ -157,7 +158,9 @@ def create_ladder_view(request):
             allow_non_registered = request.POST.get("allow_non_registered") == "on"
             is_public = request.POST.get("is_public") == "on"
             seeding = request.POST.get("seeding_method")
+            user = request.user
 
+            player = Player.objects.get(nick=user.username)
             discipline = Discipline.objects.get(id=discipline_id)
             tournament = Tournament.objects.create(
                 name=name,
@@ -172,6 +175,7 @@ def create_ladder_view(request):
                 allow_non_registered=allow_non_registered,
                 is_public=is_public,
                 seeding_method=seeding,
+                owner=player,
             )
             messages.success(request, f"Tournament '{name}' created successfully!")
             return redirect("manager:manage-tournament")
@@ -203,7 +207,9 @@ def create_laddergroups_view(request):
             allow_non_registered = request.POST.get("allow_non_registered") == "on"
             is_public = request.POST.get("is_public") == "on"
             seeding = request.POST.get("seeding_method")
+            user = request.user
 
+            player = Player.objects.get(nick=user.username)
             discipline = Discipline.objects.get(id=discipline_id)
             tournament = Tournament.objects.create(
                 name=name,
@@ -220,6 +226,7 @@ def create_laddergroups_view(request):
                 allow_non_registered=allow_non_registered,
                 is_public=is_public,
                 seeding_method=seeding,
+                owner=player,
             )
             messages.success(request, f"Tournament '{name}' created successfully!")
             return redirect("manager:manage-tournament")
@@ -252,7 +259,9 @@ def create_league_view(request):
             allow_non_registered = request.POST.get("allow_non_registered") == "on"
             is_public = request.POST.get("is_public") == "on"
             seeding = request.POST.get("seeding_method")
+            user = request.user
 
+            player = Player.objects.get(nick=user.username)
             discipline = Discipline.objects.get(id=discipline_id)
             tournament = Tournament.objects.create(
                 name=name,
@@ -270,6 +279,7 @@ def create_league_view(request):
                 allow_non_registered=allow_non_registered,
                 is_public=is_public,
                 seeding_method=seeding,
+                owner=player,
             )
             messages.success(request, f"Tournament '{name}' created successfully!")
             return redirect("manager:manage-tournament")
