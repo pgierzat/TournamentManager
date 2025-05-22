@@ -336,7 +336,8 @@ def close_registration_view(request, tournament_id):
             tournament.status = "scheduled"
             if tournament.tournament_mode == "bracket":
                 teams = list(TournamentTeam.objects.filter(tournament=tournament))
-                generator = BracketGenerator(teams)
+                team_ids = [team.id for team in teams]
+                generator = BracketGenerator(team_ids)
                 tournament.structure = generator.generate()
             elif tournament.tournament_mode == "bracket_groups":
                 teams = list(TournamentTeam.objects.filter(tournament=tournament))
@@ -463,7 +464,6 @@ def manage_seeding_view(request, tournament_id):
 def remove_team_view(request, tournament_id, team_id):
     try:
         tournament = Tournament.objects.get(id=tournament_id)
-
         if tournament.owner.nick != request.user.username:
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
@@ -500,10 +500,8 @@ def manage_tournament_view(request):
     player_teams = TeamPlayer.objects.filter(player=user_player).values_list(
         "team", flat=True
     )
-
     tournament_teams = TournamentTeam.objects.filter(team__in=player_teams)
     participating_tournament_ids = tournament_teams.values_list("tournament", flat=True)
-    print(participating_tournament_ids)
     participating_tournaments = (
         Tournament.objects.filter(id__in=participating_tournament_ids)
         .exclude(status__in=["completed", "cancelled"])
@@ -536,6 +534,7 @@ def manage_tournament_view(request):
         "owned_tournaments": owned_tournaments,
         "participating_tournaments": participating_tournaments,
         "completed_tournaments": completed_tournaments,
+        "tournament_teams": tournament_teams,
     }
 
     return render(request, "manager/manage-tournament.html", context)

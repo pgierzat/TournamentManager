@@ -17,4 +17,12 @@ urlpatterns = [
     path(
         "join_tournament_team/", views.join_tournament_view, name="join_tournament_team"
     ),
+    path("tournament/<int:tournament_id>/", views.tournament_details_view, name="tournament-details"),
+    path("tournament/<int:tournament_id>/close-registration/", views.close_registration_view, name="close-registration"),
+    path("tournament/<int:tournament_id>/start/", views.start_tournament_view, name="start-tournament"),
+    path("tournament/<int:tournament_id>/cancel/", views.cancel_tournament_view, name="cancel-tournament"),
+    path("tournament/<int:tournament_id>/edit/", views.edit_tournament_view, name="edit-tournament"),
+    path("tournament/<int:tournament_id>/invite-teams/", views.invite_teams_view, name="invite-teams"),
+    path("tournament/<int:tournament_id>/manage-seeding/", views.manage_seeding_view, name="manage-seeding"),
+    path("tournament/<int:tournament_id>/remove-team/<int:team_id>/", views.remove_team_view, name="remove-team"),
 ]

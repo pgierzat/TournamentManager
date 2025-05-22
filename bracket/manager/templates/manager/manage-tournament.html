@@ -66,6 +66,9 @@
             border-bottom: 1px solid #dee2e6;
             padding: 20px;
             border-radius: 0 0 5px 5px;
+            background-color: #ffffff;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
         }
     </style>
 </head>
@@ -186,10 +189,6 @@
                     {% endif %}
 
                     <h1 class="mt-4">My Tournaments</h1>
-                    <ol class="breadcrumb mb-4">
-                        <li class="breadcrumb-item"><a href="{% url 'core:index' %}">Dashboard</a></li>
-                        <li class="breadcrumb-item active">Manage Tournaments</li>
-                    </ol>
 
                     <!-- Tournament Navigation Tabs -->
                     <ul class="nav nav-tabs" id="tournamentTabs" role="tablist">
