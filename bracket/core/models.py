@@ -136,6 +136,12 @@ class Tournament(models.Model):
         ("cancelled", "Cancelled"),
     ]
     id = models.AutoField(primary_key=True, db_column="idTournament")
+    owner = models.ForeignKey(
+        Player,
+        on_delete=models.CASCADE,
+        related_name="tournaments",
+        db_column="idOwner",
+    )
     name = models.CharField(max_length=50, db_column="name")
     structure = models.JSONField(db_column="structure", null=True, blank=True)
     score_depth = models.IntegerField(
