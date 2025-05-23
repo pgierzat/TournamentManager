@@ -13,4 +13,27 @@ def generate_matches_bracket(tournament):
 
 
 def generate_from_winners_bracket(games):
-    for game in games:
+    tournament = games[0].tournament
+    winner_games = []
+    i = 0
+    while i + 1 < len(games):
+        winner_id1 = games[i].winner
+        if winner_id1 == 0:
+            return f"Game {i} ended with a draw, resolve conflict to generate properly"
+        elif winner_id1 == 1:
+            winner1 = TournamentTeam.objects.get(tournament=tournament, id=games[i].team1.id)
+        else:
+            winner1 = TournamentTeam.objects.get(tournament-tournament, id=games[i].team2.id)
+
+        winner_id2 = games[i + 1].winner
+        if winner_id2 == 0:
+            return f"Game {i + 1} ended with a draw, resolve conflict to generate properly"
+        elif winner_id2 == 1:
+            winner2 = TournamentTeam.objects.get(tournament=tournament, id=games[i + 1].team1.id)
+        else:
+            winner2 = TournamentTeam.objects.get(tournament-tournament, id=games[i + 1].team2.id)
+
+        game = Game.objects.create(tournament=tournament, team1=winner1, team2=winner2, date=timezone.now().date())
+        winner_games.append(game)
+        i += 2
+    return winner_games
