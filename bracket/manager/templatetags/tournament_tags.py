@@ -4,7 +4,6 @@ register = template.Library()
 @register.filter
 def enumerate_items(sequence):
     """Return an enumerated version of a sequence"""
-    # Use the built-in enumerate by prefixing with __builtins__ to avoid recursion
     return __builtins__['enumerate'](sequence)
 
 @register.filter

@@ -1,3 +1,63 @@
 from django.test import TestCase
-
+from django.contrib.auth.models import User
+from core.models import Tournament, TournamentTeam, Team, Player, Account, Discipline, Game
+from manager.services import generate_matches_bracket
+from datetime import date, timedelta
+from django.utils import timezone
 # Create your tests here.
+
+class MatchGenerationTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='testuser', password='12345')
+        self.player = Player.objects.create(nick='testplayer')
+        self.account = Account.objects.create(
+            user=self.user,
+            player=self.player,
+            birth_date=date(2000, 1, 1)
+        )
+        self.discipline = Discipline.objects.create(name="Test Discipline")
+        self.tournament = Tournament.objects.create(
+            name="Test Tournament",
+            discipline=self.discipline,
+            tournament_mode="bracket",
+            size=4,
+            team_size=5,
+            owner=self.player,
+            status="scheduled",
+            start_date=timezone.now().date()
+        )
+        self.teams = []
+        for i in range(4):
+            player = Player.objects.create(nick=f'teamowner{i}')
+            user = User.objects.create(username=f'user{i}', password='123')
+            team_owner = Account.objects.create(
+                user=user,
+                player=player,
+                birth_date=date(2000, 1, 1)
+            )
+            team = Team.objects.create(
+                name=f"Team {i}",
+                owner=team_owner
+            )
+            self.teams.append(team)
+            TournamentTeam.objects.create(
+                tournament=self.tournament,
+                team=team,
+                discipline=self.discipline
+            )
+    def test_generate_matches_bracket(self):
+        self.tournament.structure = [
+            [self.teams[0].id, self.teams[1].id],
+            [self.teams[2].id, self.teams[3].id]
+        ]
+        self.tournament.save()
+
+        generated_games = generate_matches_bracket(self.tournament)
+
+        self.assertEqual(len(generated_games), 2)
+        match1 = generated_games[0]
+        self.assertEqual(match1.tournament, self.tournament)
+        self.assertEqual(match1.team1.team.id, self.teams[0].id)
+        self.assertEqual(match1.team2.team.id, self.teams[1].id)
+
+        self.assertEqual(Game.objects.filter(tournament=self.tournament).count(), 2)

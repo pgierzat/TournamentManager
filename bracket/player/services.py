@@ -6,7 +6,7 @@ def change_team_role(team_id, player_id, role):
     player_account = Account.objects.filter(player__id=player_id).first()
     team = Team.objects.filter(id=team_id).first()
     current_owner = team.owner
-    
+
     if current_owner.player_id == player_id:
         print("changed his own role")
         # Owner changed his own role
@@ -18,7 +18,7 @@ def change_team_role(team_id, player_id, role):
 
     else:
         print("owner change role of other player")
-        # Owner changed role of other player 
+        # Owner changed role of other player
         if role == "owner":
             if player_account is None:
                 # Virtual player cannot be owner
@@ -52,7 +52,7 @@ def set_new_team_owner(team):
     new_owner_account = None
     manager_team_player = TeamPlayer.objects.filter(team=team, role="manager").first()
     if manager_team_player:
-        # Manager becomes owner if exists     
+        # Manager becomes owner if exists
         manager_team_player.role = "owner"
         manager_team_player.save()
 
@@ -64,7 +64,7 @@ def set_new_team_owner(team):
         member_team_player.save()
 
         new_owner_account = Account.objects.filter(player=member_team_player.player).first()
-    
+
     # Change team owner
     team.owner = new_owner_account
     team.save()
@@ -77,6 +77,5 @@ def change_player_role(player, team, new_role):
 def get_longest_standing_member(team_id):
     member = TeamPlayer.objects.filter(team_id=team_id, role="member").order_by("date_joined").first()
     return member
-
 
 

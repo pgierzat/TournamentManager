@@ -387,7 +387,7 @@ def start_tournament_view(request, tournament_id):
 def cancel_tournament_view(request, tournament_id):
     try:
         tournament = Tournament.objects.get(id=tournament_id)
-        if tournament.owner.nick == request.user.username:
+        if tournament.owner.nick != request.user.username:
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
 
