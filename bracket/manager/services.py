@@ -10,3 +10,7 @@ def generate_matches_bracket(tournament):
         game = Game.objects.create(tournament=tournament, team1=team1, team2=team2, date=timezone.now().date())
         games.append(game)
     return games
+
+
+def generate_from_winners_bracket(games):
+    for game in games:

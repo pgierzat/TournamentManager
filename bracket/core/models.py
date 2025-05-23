@@ -241,6 +241,11 @@ class TournamentTeam(models.Model):
 
 
 class Game(models.Model):
+    WINNER_CHOICES = [
+        (0, 'Draw'),
+        (1, 'Team 1'),
+        (2, 'Team 2'),
+    ]
     id = models.AutoField(primary_key=True, db_column="idGame")
     tournament = models.ForeignKey(
         Tournament,
@@ -260,6 +265,13 @@ class Game(models.Model):
         on_delete=models.CASCADE,
         related_name="away_games",
         db_column="idTeam2",
+    )
+    winner = models.IntegerField(
+        db_column="winner",
+        choices=WINNER_CHOICES,
+        null=True,
+        blank=True,
+        help_text="0=Draw, 1=Team1 won, 2=Team2 won, null=Not decided"
     )
 
     class Meta:
