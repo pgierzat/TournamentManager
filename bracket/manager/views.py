@@ -9,12 +9,14 @@ from core.models import (
     TeamPlayer,
     Account,
     Player,
+    Game
 )
 from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
 from django.db.models import Q
+from manager.services import generate_matches_bracket, generate_matches_league
 
 # Create your views here.
 
@@ -304,15 +306,59 @@ def tournament_details_view(request, tournament_id):
 
         teams = TournamentTeam.objects.filter(tournament=tournament)
 
-        matches = []
+        # Get all games associated with this tournamente
+
+        games = Game.objects.filter(tournament=tournament).order_by("date")
+
+        # Organize games by round (for bracket visualization)
+        rounds_games = {}
+        if tournament.tournament_mode == "bracket":
+            for game in games:
+                round_num = game.round
+                if round_num not in rounds_games:
+                    rounds_games[round_num] = []
+                rounds_games[round_num].append(game)
+
+            # Convert to ordered list of rounds
+            ordered_rounds = []
+            for round_num in sorted(rounds_games.keys()):
+                ordered_rounds.append(rounds_games[round_num])
+
+        # Organize games by group (for group stage visualization)
+        groups_games = {}
+        if tournament.tournament_mode == "bracket_groups":
+            for game in games:
+                if game.is_knockout:
+                    round_key = f"knockout_{game.round}"
+                else:
+                    round_key = f"group_{game.group}"
+
+                if round_key not in groups_games:
+                    groups_games[round_key] = []
+                groups_games[round_key].append(game)
+
+        # Determine if the user has a team playing in any upcoming games
         user_team_playing = False
+        if is_participating:
+            user_team_ids = user_teams.values_list("id", flat=True)
+            user_team_playing = games.filter(
+                Q(team1__team__in=user_team_ids) | Q(team2__team__in=user_team_ids),
+                Q(status="scheduled") | Q(status="in_progress"),
+            ).exists()
+
         context = {
             "tournament": tournament,
             "is_owner": is_owner,
             "is_participating": is_participating,
             "user_teams": user_teams,
             "teams": teams,
-            "matches": matches,
+            "games": games,
+            "ordered_rounds": (
+                ordered_rounds if tournament.tournament_mode == "bracket" else []
+            ),
+            "groups_games": (
+                groups_games if tournament.tournament_mode == "bracket_groups" else {}
+            ),
             "user_team_playing": user_team_playing,
         }
 
@@ -351,6 +397,10 @@ def close_registration_view(request, tournament_id):
                 )
                 tournament.structure = generator.generate()
             tournament.save()
+            if tournament.tournament_mode == "bracket":
+                generate_matches_bracket(tournament)
+            else:
+                generate_matches_league(tournament)
             messages.success(
                 request,
                 "Registration closed successfully. Tournament structure has been generated.",
@@ -411,7 +461,6 @@ def edit_tournament_view(request, tournament_id):
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
 
-
         messages.info(
             request, "Tournament editing functionality will be implemented soon."
         )
@@ -430,7 +479,6 @@ def invite_teams_view(request, tournament_id):
         if tournament.owner.nick != request.user.username:
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
-
 
         messages.info(
             request, "Team invitation functionality will be implemented soon."

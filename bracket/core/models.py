@@ -275,6 +275,36 @@ class Game(models.Model):
         blank=True,
         help_text="0=Draw, 1=Team1 won, 2=Team2 won, null=Not decided",
     )
+    round = models.IntegerField(
+        db_column="round",
+        null=True,
+        blank=True,
+        help_text="Tournament round number"
+    )
+    is_knockout = models.BooleanField(
+        db_column="isKnockout",
+        default=True,
+        help_text="True for knockout games, False for group stage games"
+    )
+    group = models.IntegerField(
+        db_column="group",
+        null=True,
+        blank=True,
+        help_text="Group number for group stage games"
+    )
+    status = models.CharField(
+        max_length=20,
+        db_column="status",
+        default="scheduled",
+        choices=[
+            ('scheduled', 'Scheduled'),
+            ('in_progress', 'In Progress'),
+            ('completed', 'Completed'),
+            ('cancelled', 'Cancelled'),
+        ],
+        null=True,
+        blank=True
+    )
 
     class Meta:
         db_table = "games"

@@ -13,14 +13,15 @@ def generate_matches_bracket(tournament):
                 team1=team1,
                 team2=None,
                 date=timezone.now().date(),
-                winner=1
+                winner=1,
+                round=1
             )
             games.append(game)
         else:
             team1 = TournamentTeam.objects.get(tournament=tournament, id=match[0])
             team2 = TournamentTeam.objects.get(tournament=tournament, id=match[1])
             game = Game.objects.create(
-                tournament=tournament, team1=team1, team2=team2, date=timezone.now().date()
+                tournament=tournament, team1=team1, team2=team2, date=timezone.now().date(), round=1
             )
             games.append(game)
     return games
@@ -28,6 +29,10 @@ def generate_matches_bracket(tournament):
 
 def generate_from_winners_bracket(games):
     tournament = games[0].tournament
+    if not games:
+        return []
+    current_round = games[0].round if games[0].round is not None else 1
+    next_round = current_round + 1
     winner_games = []
     i = 0
     while i + 1 < len(games):
@@ -40,7 +45,7 @@ def generate_from_winners_bracket(games):
             )
         else:
             winner1 = TournamentTeam.objects.get(
-                tournament - tournament, id=games[i].team2.id
+                tournament=tournament, id=games[i].team2.id
             )
 
         winner_id2 = games[i + 1].winner
@@ -54,7 +59,7 @@ def generate_from_winners_bracket(games):
             )
         else:
             winner2 = TournamentTeam.objects.get(
-                tournament - tournament, id=games[i + 1].team2.id
+                tournament=tournament, id=games[i + 1].team2.id
             )
 
         game = Game.objects.create(
@@ -62,6 +67,8 @@ def generate_from_winners_bracket(games):
             team1=winner1,
             team2=winner2,
             date=timezone.now().date(),
+            round=next_round,
+            is_knockout=True
         )
         winner_games.append(game)
         i += 2
@@ -69,21 +76,21 @@ def generate_from_winners_bracket(games):
 
 
 def generate_matches_league(tournament):
-    group_games = []
-    for group in tournament.structure:
+    games = []
+    for group_idx, group in enumerate(tournament.structure):
+        group_num = group_idx + 1
         left = 0
         right = 1
-        games = []
+
         while left < len(group) - 1:
             team1 = TournamentTeam.objects.get(tournament=tournament, id=group[left])
             team2 = TournamentTeam.objects.get(tournament=tournament, id=group[right])
             game = Game.objects.create(
-                tournament=tournament, team1=team1, team2=team2, date=None
+                tournament=tournament, team1=team1, team2=team2, date=None, round=1, group=group_num, is_knockout=False
             )
             games.append(game)
             right += 1
             if right >= len(group):
                 left += 1
                 right = left + 1
-        group_games.append(games)
     return games

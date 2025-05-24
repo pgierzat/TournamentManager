@@ -58,6 +58,7 @@ class MatchGenerationTest(TestCase):
             team2=self.tournament_teams[1],
             winner=1,
             date=timezone.now().date(),
+            round=1
         )
         game2 = Game.objects.create(
             tournament=self.tournament,
@@ -65,6 +66,7 @@ class MatchGenerationTest(TestCase):
             team2=self.tournament_teams[3],
             winner=1,
             date=timezone.now().date(),
+            round=1
         )
         self.games = [game1, game2]
 
@@ -78,6 +80,9 @@ class MatchGenerationTest(TestCase):
         generated_games = generate_matches_bracket(self.tournament)
 
         self.assertEqual(len(generated_games), 2)
+        for game in generated_games:
+            self.assertEqual(game.round, 1)
+            self.assertTrue(game.is_knockout)
         match1 = generated_games[0]
         self.assertEqual(match1.tournament, self.tournament)
         self.assertEqual(match1.team1.team.id, self.teams[0].id)
@@ -103,6 +108,7 @@ class MatchGenerationTest(TestCase):
         self.assertEqual(match1.team1.team.id, self.teams[0].id)
         self.assertEqual(match1.team2.team.id, self.teams[1].id)
         self.assertIsNone(match1.winner)  # No winner set yet
+        self.assertEqual(match1.round, 1)
 
         # Second game should be a bye
         match2 = generated_games[1]
@@ -110,6 +116,7 @@ class MatchGenerationTest(TestCase):
         self.assertEqual(match2.team1.team.id, self.teams[2].id)
         self.assertIsNone(match2.team2)  # No opponent (bye)
         self.assertEqual(match2.winner, 1)  # Team1 automatically wins
+        self.assertEqual(match2.round, 1)
 
     def test_generate_matches_bracket_with_empty_structure(self):
         """Test generating matches with an empty tournament structure"""
@@ -170,6 +177,7 @@ class MatchGenerationTest(TestCase):
         self.assertEqual(match1.tournament, self.tournament)
         self.assertEqual(match1.team1.team.id, self.teams[0].id)
         self.assertEqual(match1.team2.team.id, self.teams[2].id)
+        self.assertEqual(match1.round, 2)
 
     def test_generate_matches_league(self):
         """Test generating matches for a league tournament format"""
@@ -192,6 +200,7 @@ class MatchGenerationTest(TestCase):
 
         for game in generated_games:
             self.assertEqual(game.tournament, self.tournament)
+            self.assertEqual(game.round, 1)
 
         match_pairs = []
         for game in generated_games:
