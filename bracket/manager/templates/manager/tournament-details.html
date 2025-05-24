@@ -548,162 +548,33 @@
                                 <i class="fas fa-exclamation-triangle me-2"></i>
                                 The tournament structure will be generated after the registration period ends.
                             </div>
-                            {% elif tournament.structure %}
+                            {% else %}
 
                             <!-- Single Elimination Bracket -->
                             {% if tournament.tournament_mode == 'bracket' %}
                             <div class="tournament-bracket">
-                                {% if tournament.structure %}
-                                {% for round_idx, round in tournament.structure|enumerate_items %}
-                                <div class="round">
-                                    <h6 class="text-center mb-3">
-                                        {% if forloop.last %}
-                                        Final
-                                        {% elif forloop.counter == tournament.structure|length|add:"-1" %}
-                                        Semifinals
-                                        {% elif forloop.counter == tournament.structure|length|add:"-2" %}
-                                        Quarterfinals
-                                        {% else %}
-                                        Round {{ forloop.counter }}
-                                        {% endif %}
-                                    </h6>
-
-                                    {% for match in round %}
-                                    <div class="match">
-                                        {% if match|length > 0 %}
-                                            {% with team_id=match.0 %}
-                                            <div class="team{% if match.winner == team_id %} winner{% endif %}">
-                                                <!-- Replace this section around line 557 -->
-                                                <span class="team-name">
-                                                    {% with found_team=False %}
-                                                    {% for team in teams %}
-                                                        {% if team.team.id == team_id and not found_team %}
-                                                            {{ team.team.name }}
-                                                            {% with found_team=True %}{% endwith %}
-                                                        {% endif %}
-                                                    {% endfor %}
-                                                    {% endwith %}
-                                                    {% if not team_id|team_exists:teams %}TBD{% endif %}
-                                                </span>
-                                                {% if match.score1 is not None %}
-                                                <span class="team-score">{{ match.score1 }}</span>
-                                                {% endif %}
-                                            </div>
-                                            {% endwith %}
-                                        {% else %}
-                                            <div class="team tbd">
-                                                <span class="team-name">TBD</span>
-                                            </div>
-                                        {% endif %}
-
-                                        {% if match|length > 1 %}
-                                            {% with team_id=match.1 %}
-                                            <div class="team{% if match.winner == team_id %} winner{% endif %}">
-                                                <!-- Replace this section around line 557 -->
-                                                <span class="team-name">
-                                                    {% with found_team=False %}
-                                                    {% for team in teams %}
-                                                        {% if team.team.id == team_id and not found_team %}
-                                                            {{ team.team.name }}
-                                                            {% with found_team=True %}{% endwith %}
-                                                        {% endif %}
-                                                    {% endfor %}
-                                                    {% endwith %}
-                                                    {% if not team_id|team_exists:teams %}TBD{% endif %}
-                                                </span>
-                                                {% if match.score2 is not None %}
-                                                <span class="team-score">{{ match.score2 }}</span>
-                                                {% endif %}
-                                            </div>
-                                            {% endwith %}
-                                        {% else %}
-                                            <div class="team tbd">
-                                                <span class="team-name">TBD</span>
-                                            </div>
-                                        {% endif %}
-                                    </div>
-                                    {% endfor %}<!-- End for match in round -->
-                                </div>
-                                {% endfor %}<!-- End for round_idx, round in tournament.structure|enumerate -->
-                                {% else %}
-                                    <div class="alert alert-info w-100">
-                                        <i class="fas fa-info-circle me-2"></i>
-                                        The bracket structure has not been generated yet.
-                                    </div>
-                                {% endif %}
-                            </div>
-
-                            <!-- Group Stage + Knockout -->
-                            {% elif tournament.tournament_mode == 'bracket_groups' %}
-                            <div>
-                                <h5 class="mb-3">Group Stage</h5>
-                                {% if tournament.structure.groups %}
-                                <div class="groups-container">
-                                    {% for group in tournament.structure.groups %}
-                                    <div class="group">
-                                        <div class="group-header">
-                                            Group {{ forloop.counter }}
-                                        </div>
-                                        <table class="table table-striped">
-                                            <thead>
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Team</th>
-                                                    <th>P</th>
-                                                    <th>W</th>
-                                                    <th>D</th>
-                                                    <th>L</th>
-                                                    <th>GD</th>
-                                                    <th>Pts</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {% for team in group.standings %}
-                                                <tr class="{% if forloop.counter <= tournament.teams_advancing %}advancement-zone{% endif %}">
-                                                    <td>{{ forloop.counter }}</td>
-                                                    <td>{{ team.name }}</td>
-                                                    <td>{{ team.played }}</td>
-                                                    <td>{{ team.won }}</td>
-                                                    <td>{{ team.drawn }}</td>
-                                                    <td>{{ team.lost }}</td>
-                                                    <td>{{ team.goal_difference }}</td>
-                                                    <td><strong>{{ team.points }}</strong></td>
-                                                </tr>
-                                                {% empty %}
-                                                <tr>
-                                                    <td colspan="8" class="text-center">No teams assigned yet</td>
-                                                </tr>
-                                                {% endfor %}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    {% endfor %}
-                                </div>
-
-                                <h5 class="mb-3 mt-4">Knockout Stage</h5>
-                                {% if tournament.structure.knockout_rounds %}
-                                <div class="tournament-bracket">
-                                    {% for round in tournament.structure.knockout_rounds %}
+                                {% if ordered_rounds %}
+                                    {% for round in ordered_rounds %}
                                     <div class="round">
                                         <h6 class="text-center mb-3">
                                             {% if forloop.last %}
                                             Final
-                                            {% elif forloop.counter == tournament.structure.knockout_rounds|length|add:"-1" %}
+                                            {% elif forloop.counter == ordered_rounds|length|add:"-1" %}
                                             Semifinals
-                                            {% elif forloop.counter == tournament.structure.knockout_rounds|length|add:"-2" %}
+                                            {% elif forloop.counter == ordered_rounds|length|add:"-2" %}
                                             Quarterfinals
                                             {% else %}
                                             Round {{ forloop.counter }}
                                             {% endif %}
                                         </h6>
 
-                                        {% for match in round %}
+                                        {% for game in round %}
                                         <div class="match">
-                                            {% if match.team1 %}
-                                            <div class="team {% if match.winner == match.team1 %}winner{% elif match.winner and match.winner != match.team1 %}loser{% endif %}">
-                                                <span class="team-name">{{ match.team1_name }}</span>
-                                                {% if match.score1 is not None %}
-                                                <span class="team-score">{{ match.score1 }}</span>
+                                            {% if game.team1 %}
+                                            <div class="team {% if game.winner == 1 %}winner{% endif %}">
+                                                <span class="team-name">{{ game.team1.team.name }}</span>
+                                                {% if game.score1 is not None %}
+                                                <span class="team-score">{{ game.score1 }}</span>
                                                 {% endif %}
                                             </div>
                                             {% else %}
@@ -712,141 +583,236 @@
                                             </div>
                                             {% endif %}
 
-                                            {% if match.team2 %}
-                                            <div class="team {% if match.winner == match.team2 %}winner{% elif match.winner and match.winner != match.team2 %}loser{% endif %}">
-                                                <span class="team-name">{{ match.team2_name }}</span>
-                                                {% if match.score2 is not None %}
-                                                <span class="team-score">{{ match.score2 }}</span>
+                                            {% if game.team2 %}
+                                            <div class="team {% if game.winner == 2 %}winner{% endif %}">
+                                                <span class="team-name">{{ game.team2.team.name }}</span>
+                                                {% if game.score2 is not None %}
+                                                <span class="team-score">{{ game.score2 }}</span>
                                                 {% endif %}
                                             </div>
                                             {% else %}
                                             <div class="team tbd">
-                                                <span class="team-name">TBD</span>
+                                                <span class="team-name">BYE</span>
+                                            </div>
+                                            {% endif %}
+
+                                            {% if is_owner or user_team_playing %}
+                                            <div class="text-center mt-1">
+                                                <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-edit"></i> Manage
+                                                </a>
                                             </div>
                                             {% endif %}
                                         </div>
                                         {% endfor %}
                                     </div>
                                     {% endfor %}
-                                </div>
+                                {% elif tournament.structure %}
+                                    <!-- Fallback to tournament.structure if games not generated yet -->
+                                    <div class="alert alert-info w-100">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        The tournament structure has been generated, but games have not been created yet.
+                                    </div>
                                 {% else %}
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    The knockout stage will be generated after the group stage is completed.
-                                </div>
-                                {% endif %}
-                                {% else %}
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    The group structure has not been generated yet.
-                                </div>
-                                {% endif %}
-                            </div>
-
-                            <!-- League Format -->
-                            {% elif tournament.tournament_mode == 'league' %}
-                            <div>
-                                <h5 class="mb-3">League Standings</h5>
-                                {% if tournament.structure.standings %}
-                                <table class="table table-striped league-table">
-                                    <thead>
-                                        <tr>
-                                            <th class="league-position">#</th>
-                                            <th>Team</th>
-                                            <th>Played</th>
-                                            <th>Won</th>
-                                            <th>Drawn</th>
-                                            <th>Lost</th>
-                                            <th>GF</th>
-                                            <th>GA</th>
-                                            <th>GD</th>
-                                            <th>Points</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for team in tournament.structure.standings %}
-                                        <tr>
-                                            <td class="text-center">{{ forloop.counter }}</td>
-                                            <td>{{ team.name }}</td>
-                                            <td>{{ team.played }}</td>
-                                            <td>{{ team.won }}</td>
-                                            <td>{{ team.drawn }}</td>
-                                            <td>{{ team.lost }}</td>
-                                            <td>{{ team.goals_for }}</td>
-                                            <td>{{ team.goals_against }}</td>
-                                            <td>{{ team.goal_difference }}</td>
-                                            <td><strong>{{ team.points }}</strong></td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-
-                                <h5 class="mb-3 mt-4">Match Schedule</h5>
-                                {% if tournament.structure.matches %}
-                                <table class="table table-striped">
-                                    <thead>
-                                        <tr>
-                                            <th>Round</th>
-                                            <th>Home Team</th>
-                                            <th>Away Team</th>
-                                            <th>Date</th>
-                                            <th>Result</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for match in tournament.structure.matches %}
-                                        <tr>
-                                            <td>{{ match.round }}</td>
-                                            <td>{{ match.home_team_name }}</td>
-                                            <td>{{ match.away_team_name }}</td>
-                                            <td>{{ match.date|default:"TBD" }}</td>
-                                            <td>
-                                                {% if match.home_score is not None and match.away_score is not None %}
-                                                {{ match.home_score }} - {{ match.away_score }}
-                                                {% else %}
-                                                -
-                                                {% endif %}
-                                            </td>
-                                            <td>
-                                                {% if match.status == 'scheduled' %}
-                                                <span class="badge bg-primary">Scheduled</span>
-                                                {% elif match.status == 'in_progress' %}
-                                                <span class="badge bg-warning">In Progress</span>
-                                                {% elif match.status == 'completed' %}
-                                                <span class="badge bg-success">Completed</span>
-                                                {% else %}
-                                                <span class="badge bg-secondary">Pending</span>
-                                                {% endif %}
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                                {% else %}
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    The match schedule has not been generated yet.
-                                </div>
-                                {% endif %}
-                                {% else %}
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    The league structure has not been generated yet.
-                                </div>
+                                    <div class="alert alert-info w-100">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        The tournament structure has not been generated yet.
+                                    </div>
                                 {% endif %}
                             </div>
                             {% endif %}
 
+                            <!-- Group Stage + Knockout -->
+                            {% if tournament.tournament_mode == 'bracket_groups' %}
+                            <div>
+                                <h5 class="mb-3">Group Stage</h5>
+                                {% if groups_games %}
+                                    <div class="groups-container">
+                                        {% for group_key, group_games in groups_games.items %}
+                                            {% if 'group_' in group_key %}
+                                            {% with group_num=group_key|slice:"6:" %}
+                                            <div class="group">
+                                                <div class="group-header">
+                                                    Group {{ group_num }}
+                                                </div>
+                                                <table class="table table-striped">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Match</th>
+                                                            <th>Teams</th>
+                                                            <th>Score</th>
+                                                            <th>Status</th>
+                                                            <th>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {% for game in group_games %}
+                                                        <tr>
+                                                            <td>{{ forloop.counter }}</td>
+                                                            <td>
+                                                                {% if game.team1 %}{{ game.team1.team.name }}{% else %}TBD{% endif %}
+                                                                vs
+                                                                {% if game.team2 %}{{ game.team2.team.name }}{% else %}BYE{% endif %}
+                                                            </td>
+                                                            <td>
+                                                                {% if game.score1 is not None and game.score2 is not None %}
+                                                                {{ game.score1 }} - {{ game.score2 }}
+                                                                {% else %}
+                                                                -
+                                                                {% endif %}
+                                                            </td>
+                                                            <td>
+                                                                {% if game.status == 'scheduled' %}
+                                                                <span class="badge bg-primary">Scheduled</span>
+                                                                {% elif game.status == 'in_progress' %}
+                                                                <span class="badge bg-warning">In Progress</span>
+                                                                {% elif game.status == 'completed' %}
+                                                                <span class="badge bg-success">Completed</span>
+                                                                {% else %}
+                                                                <span class="badge bg-secondary">Pending</span>
+                                                                {% endif %}
+                                                            </td>
+                                                            <td>
+                                                                <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                                                                    <i class="fas fa-{% if is_owner or user_team_playing %}edit{% else %}eye{% endif %}"></i>
+                                                                    {% if is_owner or user_team_playing %}Manage{% else %}View{% endif %}
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                        {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            {% endwith %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+
+                                    <h5 class="mb-3 mt-4">Knockout Stage</h5>
+                                    {% for group_key, knockout_games in groups_games.items %}
+                                        {% if 'knockout_' in group_key %}
+                                        {% with round_num=group_key|slice:"9:" %}
+                                        <div class="round">
+                                            <h6 class="text-center mb-3">
+                                                Round {{ round_num }}
+                                            </h6>
+
+                                            {% for game in knockout_games %}
+                                            <div class="match">
+                                                {% if game.team1 %}
+                                                <div class="team {% if game.winner == 1 %}winner{% endif %}">
+                                                    <span class="team-name">{{ game.team1.team.name }}</span>
+                                                    {% if game.score1 is not None %}
+                                                    <span class="team-score">{{ game.score1 }}</span>
+                                                    {% endif %}
+                                                </div>
+                                                {% else %}
+                                                <div class="team tbd">
+                                                    <span class="team-name">TBD</span>
+                                                </div>
+                                                {% endif %}
+
+                                                {% if game.team2 %}
+                                                <div class="team {% if game.winner == 2 %}winner{% endif %}">
+                                                    <span class="team-name">{{ game.team2.team.name }}</span>
+                                                    {% if game.score2 is not None %}
+                                                    <span class="team-score">{{ game.score2 }}</span>
+                                                    {% endif %}
+                                                </div>
+                                                {% else %}
+                                                <div class="team tbd">
+                                                    <span class="team-name">TBD</span>
+                                                </div>
+                                                {% endif %}
+
+                                                {% if is_owner or user_team_playing %}
+                                                <div class="text-center mt-1">
+                                                    <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-edit"></i> Manage
+                                                    </a>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endwith %}
+                                        {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="alert alert-info w-100">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Group games have not been generated yet.
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+
+                            <!-- League Format -->
+                            {% if tournament.tournament_mode == 'league' %}
+                            <div>
+                                <!-- League visualization depends on your exact league data structure -->
+                                {% if tournament.structure %}
+                                    <!-- Display league standings, matches, etc based on your league structure -->
+                                    <!-- This will depend on how you represent league data in your structure JSON -->
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        The league structure has not been generated yet.
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+
+                            <!-- List All Games (for all tournament types) -->
+                            <h5 class="mt-4 mb-3">All Matches</h5>
+                            {% if games %}
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Team 1</th>
+                                        <th>Team 2</th>
+                                        <th>Date</th>
+                                        <th>Score</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for game in games %}
+                                    <tr>
+                                        <td>{{ game.team1.team.name }}</td>
+                                        <td>{% if game.team2 %}{{ game.team2.team.name }}{% else %}BYE{% endif %}</td>
+                                        <td>{{ game.date|date:"M d, Y" }}</td>
+                                        <td>
+                                            {% if game.score1 is not None and game.score2 is not None %}
+                                            {{ game.score1 }} - {{ game.score2 }}
+                                            {% else %}
+                                            -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{% if game.winner %}success{% else %}primary{% endif %}">
+                                                {% if game.winner %}Completed{% else %}Scheduled{% endif %}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                                                {% if is_owner or user_team_playing %}Manage{% else %}View{% endif %}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                             {% else %}
                             <div class="alert alert-info">
                                 <i class="fas fa-info-circle me-2"></i>
-                                The tournament structure will be visible once the tournament begins.
+                                No matches have been scheduled for this tournament yet.
                             </div>
+                            {% endif %}
                             {% endif %}
                         </div>
                     </div>
-
                     <!-- Match Results Section (visible when tournament is ongoing or completed) -->
                     {% if tournament.status == 'ongoing' or tournament.status == 'completed' %}
                     <div class="card mb-4">

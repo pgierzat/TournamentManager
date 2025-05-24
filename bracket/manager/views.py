@@ -9,7 +9,7 @@ from core.models import (
     TeamPlayer,
     Account,
     Player,
-    Game
+    Game,
 )
 from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
@@ -282,6 +282,7 @@ def create_league_view(request):
                 is_public=is_public,
                 seeding_method=seeding,
                 owner=player,
+                group_count=1,
             )
             messages.success(request, f"Tournament '{name}' created successfully!")
             return redirect("manager:manage-tournament")
@@ -380,23 +381,21 @@ def close_registration_view(request, tournament_id):
 
         if request.method == "POST":
             tournament.status = "scheduled"
+            teams = list(TournamentTeam.objects.filter(tournament=tournament))
+            team_ids = [team.id for team in teams]
             if tournament.tournament_mode == "bracket":
-                teams = list(TournamentTeam.objects.filter(tournament=tournament))
-                team_ids = [team.id for team in teams]
                 generator = BracketGenerator(team_ids)
                 tournament.structure = generator.generate()
+                tournament.save()
             elif tournament.tournament_mode == "bracket_groups":
-                teams = list(TournamentTeam.objects.filter(tournament=tournament))
-                generator = GroupGenerator(
-                    teams, tournament.group_count, tournament.teams_advancing
-                )
-                tournament.structure = generator.generate()
+                generator = GroupGenerator(teams=team_ids)
+                tournament.structure = generator.generate(tournament.group_count)
+                tournament.save()
             elif tournament.tournament_mode == "league":
-                generator = GroupGenerator(
-                    teams, tournament.group_count, tournament.teams_advancing
-                )
-                tournament.structure = generator.generate()
-            tournament.save()
+                generator = GroupGenerator(teams=team_ids)
+                tournament.structure = generator.generate(tournament.group_count)
+                tournament.save()
+
             if tournament.tournament_mode == "bracket":
                 generate_matches_bracket(tournament)
             else:
