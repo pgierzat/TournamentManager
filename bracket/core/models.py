@@ -253,7 +253,7 @@ class Game(models.Model):
         related_name="games",
         db_column="idTournament",
     )
-    date = models.DateField(db_column="date")
+    date = models.DateField(null=True, blank=True, db_column="date")
     team1 = models.ForeignKey(
         TournamentTeam,
         on_delete=models.CASCADE,

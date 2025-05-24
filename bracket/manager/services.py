@@ -37,3 +37,22 @@ def generate_from_winners_bracket(games):
         winner_games.append(game)
         i += 2
     return winner_games
+
+
+def generate_matches_league(tournament):
+    group_games = []
+    for group in tournament.structure:
+        left = 0
+        right = 1
+        games = []
+        while left < len(group) - 1:
+                team1 = TournamentTeam.objects.get(tournament=tournament, id=group[left])
+                team2 = TournamentTeam.objects.get(tournament=tournament, id=group[right])
+                game = Game.objects.create(tournament=tournament, team1=team1, team2=team2, date=None)
+                games.append(game)
+                right += 1
+                if right >= len(group):
+                    left +=1
+                    right = left + 1
+        group_games.append(games)
+    return games

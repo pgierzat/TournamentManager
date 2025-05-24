@@ -9,7 +9,11 @@ from core.models import (
     Discipline,
     Game,
 )
-from manager.services import generate_matches_bracket, generate_from_winners_bracket
+from manager.services import (
+    generate_matches_bracket,
+    generate_from_winners_bracket,
+    generate_matches_league,
+)
 from datetime import date, timedelta
 from django.utils import timezone
 
@@ -86,3 +90,48 @@ class MatchGenerationTest(TestCase):
         self.assertEqual(match1.tournament, self.tournament)
         self.assertEqual(match1.team1.team.id, self.teams[0].id)
         self.assertEqual(match1.team2.team.id, self.teams[2].id)
+
+    def test_generate_matches_league(self):
+        """Test generating matches for a league tournament format"""
+        self.tournament.tournament_mode = "league"
+
+        self.tournament.structure = [
+            [
+                self.tournament_teams[0].id,
+                self.tournament_teams[1].id,
+                self.tournament_teams[2].id,
+                self.tournament_teams[3].id,
+            ]
+        ]
+        self.tournament.save()
+
+        generated_games = generate_matches_league(self.tournament)
+
+        expected_match_count = 6
+        self.assertEqual(len(generated_games), expected_match_count)
+
+        for game in generated_games:
+            self.assertEqual(game.tournament, self.tournament)
+
+        match_pairs = []
+        for game in generated_games:
+            team_pair = (game.team1.id, game.team2.id)
+            self.assertNotIn(team_pair, match_pairs)
+            match_pairs.append(team_pair)
+
+        games_per_team = {}
+        for game in generated_games:
+            team1_id = game.team1.id
+            team2_id = game.team2.id
+
+            if team1_id not in games_per_team:
+                games_per_team[team1_id] = 0
+            if team2_id not in games_per_team:
+                games_per_team[team2_id] = 0
+
+            games_per_team[team1_id] += 1
+            games_per_team[team2_id] += 1
+
+        for team_id, games_count in games_per_team.items():
+            self.assertEqual(games_count, 3)
+
