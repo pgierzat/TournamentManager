@@ -1,4 +1,5 @@
 {% load static %}
+{% load json_filters %}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -251,35 +252,42 @@
                                             <!-- Total stats tab -->
                                             <div class="tab-pane fade show active" id="total" role="tabpanel">
                                                 <div class="row">
-                                                    <div class="col-md-6">
+                                                    <div class="col-md-4">
                                                         <div class="card">
                                                             <div class="card-body">
                                                                 <h5>Total Statistics</h5>
                                                                 <div class="list-group">
+                                                                    {% for name, value in statistics.total.items %}
                                                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                        Total Games
-                                                                        <span class="badge bg-primary rounded-pill">{{ statistics.total.no_games }}</span>
+                                                                        {{ name }}
+                                                                        <span class="badge bg-primary rounded-pill">{{ value }}</span>
                                                                     </div>
-                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                        Wins
-                                                                        <span class="badge bg-success rounded-pill">{{ statistics.total.won }}</span>
-                                                                    </div>
-                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                        Losses
-                                                                        <span class="badge bg-danger rounded-pill">{{ statistics.total.lost }}</span>
-                                                                    </div>
-                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                        Goals Scored
-                                                                        <span class="badge bg-info rounded-pill">{{ statistics.total.goals_scored }}</span>
-                                                                    </div>
-                                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                        Goals Lost
-                                                                        <span class="badge bg-warning rounded-pill">{{ statistics.total.goals_lost }}</span>
-                                                                    </div>
+                                                                    {% endfor %}
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <!-- Here okay -->
+                                                    <div class="col-md-4">
+                                                        <div class="card">
+                                                            <div class="card-body d-flex justify-content-center align-items-center" style="min-height: 250px;">
+                                                                <canvas id="totalWinRateChart"></canvas>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="card my-auto">
+                                                            <div class="card-body d-flex justify-content-center align-items-center" style="min-height: 250px;">
+                                                                <canvas id="totalSecondaryChart"></canvas>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Statistics Data -->
+                                                    <script id="totalStats" type="application/json">
+                                                        {{ statistics.total|json }}
+                                                    </script>
+
                                                 </div>
                                             </div>
 
@@ -288,35 +296,42 @@
                                                 {% if discipline != 'total' %}
                                                 <div class="tab-pane fade" id="{{ discipline|slugify }}" role="tabpanel">
                                                     <div class="row">
-                                                        <div class="col-md-6">
+                                                        <div class="col-md-4">
                                                             <div class="card">
                                                                 <div class="card-body">
                                                                     <h5>{{ discipline }} Statistics</h5>
                                                                     <div class="list-group">
+                                                                        {% for name, value in stats.items %}
                                                                         <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                            Total Games
-                                                                            <span class="badge bg-primary rounded-pill">{{ stats.no_games }}</span>
+                                                                            {{ name }}
+                                                                            <span class="badge bg-primary rounded-pill">{{ value }}</span>
                                                                         </div>
-                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                            Wins
-                                                                            <span class="badge bg-success rounded-pill">{{ stats.won }}</span>
-                                                                        </div>
-                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                            Losses
-                                                                            <span class="badge bg-danger rounded-pill">{{ stats.lost }}</span>
-                                                                        </div>
-                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                            Goals Scored
-                                                                            <span class="badge bg-info rounded-pill">{{ stats.goals_scored }}</span>
-                                                                        </div>
-                                                                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                                                                            Goals Lost
-                                                                            <span class="badge bg-warning rounded-pill">{{ stats.goals_lost }}</span>
-                                                                        </div>
+                                                                        {% endfor %}
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
+                                                        <!-- Here not okay -->
+                                                        <div class="col-md-4">
+                                                            <div class="card">
+                                                                <div class="card-body d-flex justify-content-center align-items-center" style="min-height: 250px;">
+                                                                    <canvas id="{{ discipline|slugify }}WinRateChart"></canvas>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="col-md-4">
+                                                            <div class="card">
+                                                                <div class="card-body d-flex justify-content-center align-items-center" style="min-height: 250px;">
+                                                                    <canvas id="{{ discipline|slugify }}SecondaryChart"></canvas>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Discipline Statistics Data -->
+                                                        <script id="disciplineStats-{{ discipline|slugify }}" 
+                                                                type="application/json"
+                                                                data-discipline="{{ discipline }}">{{ stats|json }}</script>
                                                     </div>
                                                 </div>
                                                 {% endif %}
@@ -347,8 +362,8 @@
         crossorigin="anonymous"></script>
     <script src="{% static 'js/scripts.js' %}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-    <script src="{% static 'assets/demo/chart-area-demo.js' %}"></script>
-    <script src="{% static 'assets/demo/chart-bar-demo.js' %}"></script>
+    <script src="{% static 'js/discipline-stats-config.js' %}"></script>
+    <script src="{% static 'js/team-charts.js' %}"></script>
     <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
         crossorigin="anonymous"></script>
     <script src="{% static 'js/datatables-simple-demo.js' %}"></script>

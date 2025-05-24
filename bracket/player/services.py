@@ -93,11 +93,11 @@ def calculate_team_games_statistics(games):
     lost = no_games - won
 
     summary = {
-        "no_games": no_games,
-        "won": won,
-        "lost": lost,
-        "goals_scored": goals_scored,
-        "goals_lost": goals_lost 
+        "Games": no_games,
+        "Wins": won,
+        "Losses": lost,
+        "Goals Scored": goals_scored,
+        "Goals Lost": goals_lost 
     }
 
     return summary

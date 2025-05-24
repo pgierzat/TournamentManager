@@ -204,7 +204,6 @@ def team_view(request, team_id=None):
         "team_players": team_players,
         "statistics": statistics
     }
-    print(list(statistics.items()))
     return render(request, "team.html", context)
 
 @login_required(login_url='core:login')    
