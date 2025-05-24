@@ -20,7 +20,7 @@ const centerTextPlugin = {
     }
 };
 
-function createWinRateChart(containerId, wins, losses) {
+function createWinRateChart(containerId, { wins, losses }) {
     const total = wins + losses;
     const winRate = total === 0 ? 0 : Math.round((wins / total) * 100);
     const isFullDoughnut = wins === total || losses === total ? 1 : 0;
@@ -59,24 +59,19 @@ function createWinRateChart(containerId, wins, losses) {
 function createSecondaryChart(containerId, config, stats) {
     if (!config || !stats) return null;
 
-    const values = config.stats.map(stat => stats[stat] || 0);
+    const values = [stats.first_depth_points_won || 0, stats.first_depth_points_lost || 0];
     if (values.every(v => v === 0)) return null;
 
     const total = values.reduce((a, b) => a + b, 0);
     const success = values[0]
     const successRate = total === 0 ? 0 : Math.round((success / total) * 100);
     const isFullDoughnut = values[0] === total || values[1] === total ? 1 : 0;
-    // const centerText = config.centerText
-    //     ? typeof config.centerText === 'function'
-    //         ? config.centerText(values)
-    //         : config.centerText
-    //     : `${successRate}`;
 
     const ctx = document.getElementById(containerId).getContext('2d');
     return new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: config.labels,
+            labels: [config.labels.first_depth_points_won, config.labels.first_depth_points_lost],
             datasets: [{
                 data: values,
                 backgroundColor: config.colors,
@@ -103,29 +98,47 @@ function createSecondaryChart(containerId, config, stats) {
     });
 }
 
+function updateStatLabels(discipline) {
+    const config = DISCIPLINE_STATS_CONFIG[discipline.toLowerCase()];
+    if (!config || !config.labels) return;
+
+    const pane = document.querySelector(`.tab-pane#${discipline.toLowerCase()}`);
+    if (pane) {
+        pane.querySelectorAll('.stat-label').forEach(label => {
+            const statKey = label.dataset.stat;
+            if (config.labels[statKey]) {
+                label.textContent = config.labels[statKey];
+            }
+        });
+    }
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize total stats charts
     const totalStats = JSON.parse(document.getElementById('totalStats').textContent);
-    createWinRateChart('totalWinRateChart', totalStats.Wins, totalStats.Losses);
-    console.log(totalStats)
+    createWinRateChart('totalWinRateChart', totalStats);
 
-    // Initialize discipline-specific charts
+    // Initialize discipline-specific charts and labels
     document.querySelectorAll('[id^="disciplineStats-"]').forEach(element => {
         const stats = JSON.parse(element.textContent);
-        const discipline = element.dataset.discipline.toLowerCase();
-        const disciplineConfig = DISCIPLINE_STATS_CONFIG[discipline];
+        const discipline = element.dataset.discipline;
+        const config = DISCIPLINE_STATS_CONFIG[discipline.toLowerCase()];
 
-        // Create win rate chart
-        createWinRateChart(`${discipline}WinRateChart`, stats.Wins, stats.Losses);
+        // Update labels for this discipline's tab
+        updateStatLabels(discipline);
 
-        // Create secondary chart if configuration exists
-        if (disciplineConfig?.secondaryChart) {
-            createSecondaryChart(
-                `${discipline}SecondaryChart`,
-                disciplineConfig.secondaryChart,
-                stats
-            );
+        // Create charts
+        createWinRateChart(`${discipline}WinRateChart`, stats);
+        if (config) {
+            createSecondaryChart(`${discipline}SecondaryChart`, config, stats);
         }
+    });
+
+    // Update labels when changing tabs
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            const discipline = e.target.getAttribute('href').substring(1);
+            updateStatLabels(discipline);
+        });
     });
 });

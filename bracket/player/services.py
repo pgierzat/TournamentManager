@@ -83,21 +83,21 @@ def calculate_team_games_statistics(games):
     no_games = len(games)
     won = 0
     lost = 0
-    goals_scored = 0
-    goals_lost = 0
+    first_depth_points_won = 0
+    first_depth_points_lost = 0
     for game in games:
         won += random.choice([0, 1])
-        goals_scored += random.choice([0, 1, 2, 3])
-        goals_lost += random.choice([0, 1, 2, 3])
+        first_depth_points_won += random.choice([0, 1, 2, 3])
+        first_depth_points_lost += random.choice([0, 1, 2, 3])
         
     lost = no_games - won
 
     summary = {
-        "Games": no_games,
-        "Wins": won,
-        "Losses": lost,
-        "Goals Scored": goals_scored,
-        "Goals Lost": goals_lost 
+        "games": no_games,
+        "wins": won,
+        "losses": lost,
+        "first_depth_points_won": first_depth_points_won,
+        "first_depth_points_lost": first_depth_points_lost 
     }
 
     return summary

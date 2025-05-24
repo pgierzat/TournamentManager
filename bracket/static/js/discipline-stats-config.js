@@ -1,26 +1,26 @@
 const DISCIPLINE_STATS_CONFIG = {
     'football': {
-        secondaryChart: {
-            title: 'Goals',
-            stats: ['Goals Scored', 'Goals Lost'],
-            labels: ['Goals Scored', 'Goals Lost'],
-            colors: ['#36a2eb', '#ff9f40']
-        }
+        title: 'Goals',
+        labels: {
+            first_depth_points_won: 'Goals Scored',
+            first_depth_points_lost: 'Goals Lost'
+        },
+        colors: ['#36a2eb', '#ff9f40']
     },
     'basketball': {
-        secondaryChart: {
-            title: 'Points',
-            stats: ['Goals Scored', 'Goals Lost'],
-            labels: ['Points Scored', 'Points Lost'],
-            colors: ['#36a2eb', '#ff9f40']
-        }
+        title: 'Points',
+        labels: {
+            first_depth_points_won: 'Points Scored',
+            first_depth_points_lost: 'Points Lost'
+        },
+        colors: ['#36a2eb', '#ff9f40']
     },
     'volleyball': {
-        secondaryChart: {
-            title: 'Sets',
-            stats: ['Goals Scored', 'Goals Lost'],
-            labels: ['Sets Won', 'Sets Lost'],
-            colors: ['#36a2eb', '#ff9f40']
-        }
+        title: 'Sets',
+        labels: {
+            first_depth_points_won: 'Sets Won',
+            first_depth_points_lost: 'Sets Lost'
+        },
+        colors: ['#36a2eb', '#ff9f40']
     }
 };
