@@ -74,10 +74,6 @@
                                 <a class="nav-link" href="#">Manage</a>
                             </nav>
                         </div>
-                        <a class="nav-link" href="{% url 'core:players' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-gamepad"></i></div>
-                            Players
-                        </a>
                         <a class="nav-link" href="{% url 'core:profile' %}">
                             <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
                             My profile
@@ -114,7 +110,7 @@
                                     <h3 class="text-center font-weight-light my-4">Teams</h3>
                                 </div>
                                 <div class="card-body">
-                                    <div class="container-fluid px-4">                    
+                                    <div class="container-fluid px-4">
                                         {% if messages %}
                                         {% for message in messages %}
                                         <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show"
@@ -124,7 +120,7 @@
                                         </div>
                                         {% endfor %}
                                         {% endif %}
-                    
+
                                         <!-- Search section -->
                                         <div class="card mb-4">
                                             <div class="card-header">
@@ -142,7 +138,7 @@
                                                         </button>
                                                     </div>
                                                 </form>
-                    
+
                                                 <!-- Search results -->
                                                 {% if search_results %}
                                                     {% if search_query %}
@@ -186,7 +182,7 @@
                                                                         </button>
                                                                     </form>
                                                                     {% endif %}
-                                                                    
+
                                                                 </td>
                                                             </tr>
                                                             {% endfor %}

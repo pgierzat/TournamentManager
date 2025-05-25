@@ -96,10 +96,6 @@
                                 <a class="nav-link" href="#">Manage</a>
                             </nav>
                         </div>
-                        <a class="nav-link" href="{% url 'core:players' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-gamepad"></i></div>
-                            Players
-                        </a>
                         <a class="nav-link" href="{% url 'core:profile' %}">
                             <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
                             My profile
@@ -152,14 +148,14 @@
                     <div class="row">
                         <div class="col-xl-6 col-md-12">
                             <div class="card text-white mb-4">
-                                <a href="#">
+                                <a href="{% url 'core:friends' %}">
                                     <div class="card-body card-players card-home-page" style="background-image: url('{% static "img/players_card.png" %}');"></div>
                                 </a>
                             </div>
                         </div>
                         <div class="col-xl-6 col-md-12">
                             <div class="card text-white mb-4">
-                                <a href="#">
+                                <a href="{% url 'core:profile' %}">
                                     <div class="card-body card-my-profile card-home-page" style="background-image: url('{% static "img/my_profile_card.png" %}');";"></div>
                                 </a>
                             </div>

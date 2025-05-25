@@ -96,10 +96,6 @@
                                 <a class="nav-link" href="#">Manage</a>
                             </nav>
                         </div>
-                        <a class="nav-link" href="{% url 'core:players' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-gamepad"></i></div>
-                            Players
-                        </a>
                         <a class="nav-link" href="{% url 'core:profile' %}">
                             <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
                             My profile
@@ -231,7 +227,7 @@
                                                         <span class="player-nick">{{ player.player.nick }}</span>
                                                         <div class="text-muted">
                                                             {% for stat in player.stats %}
-                                                            <div class="stat-display" 
+                                                            <div class="stat-display"
                                                                   data-stat-name="{{ stat.statistic_type.name|lower }}"
                                                                   data-stat-id="{{ stat.id }}">{{ stat.value }}</div>
                                                             {% endfor %}
@@ -252,7 +248,7 @@
                                                         <span>{{ player.player.nick }}</span>
                                                         <div class="text-muted">
                                                             {% for stat in player.stats %}
-                                                            <div class="stat-display" 
+                                                            <div class="stat-display"
                                                                 data-stat-name="{{ stat.statistic_type.name|lower }}"
                                                                 data-stat-id="{{ stat.id }}">{{ stat.value }}</div>
                                                             {% endfor %}

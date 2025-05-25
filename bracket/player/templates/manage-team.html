@@ -96,10 +96,6 @@
                                 <a class="nav-link" href="#">Manage</a>
                             </nav>
                         </div>
-                        <a class="nav-link" href="{% url 'core:players' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-gamepad"></i></div>
-                            Players
-                        </a>
                         <a class="nav-link" href="{% url 'core:profile' %}">
                             <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
                             My profile
@@ -154,7 +150,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Virtual Player Modal -->
                                 <div class="modal fade" id="addVirtualPlayerModal" tabindex="-1" aria-labelledby="addVirtualPlayerModalLabel" aria-hidden="true">
                                     <div class="modal-dialog">
@@ -259,7 +255,7 @@
                                                                     {% csrf_token %}
                                                                     <input type="hidden" name="request_id"
                                                                         value="{{ join_request.id }}">
-                                                                    <input type="hidden" name="next" 
+                                                                    <input type="hidden" name="next"
                                                                         value="{{ request.get_full_path }}">
                                                                     <button type="submit" name="accept_request"
                                                                         class="btn btn-sm btn-success">
@@ -271,7 +267,7 @@
                                                                     {% csrf_token %}
                                                                     <input type="hidden" name="request_id"
                                                                         value="{{ join_request.id }}">
-                                                                    <input type="hidden" name="next" 
+                                                                    <input type="hidden" name="next"
                                                                         value="{{ request.get_full_path }}">
                                                                     <button type="submit" name="reject_request"
                                                                         class="btn btn-sm btn-danger">
