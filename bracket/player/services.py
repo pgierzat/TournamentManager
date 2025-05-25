@@ -1,5 +1,6 @@
 from core.models import TeamPlayer, Player, Team, Account
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
+import random
 
 
 def change_team_role(team_id, player_id, role):
@@ -78,4 +79,26 @@ def get_longest_standing_member(team_id):
     member = TeamPlayer.objects.filter(team_id=team_id, role="member").order_by("date_joined").first()
     return member
 
+def calculate_team_games_statistics(games):
+    no_games = len(games)
+    won = 0
+    lost = 0
+    first_depth_points_won = 0
+    first_depth_points_lost = 0
+    for game in games:
+        won += random.choice([0, 1])
+        first_depth_points_won += random.choice([0, 1, 2, 3])
+        first_depth_points_lost += random.choice([0, 1, 2, 3])
+
+    lost = no_games - won
+
+    summary = {
+        "games": no_games,
+        "wins": won,
+        "losses": lost,
+        "first_depth_points_won": first_depth_points_won,
+        "first_depth_points_lost": first_depth_points_lost
+    }
+
+    return summary
 
