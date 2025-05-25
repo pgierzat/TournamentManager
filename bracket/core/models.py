@@ -145,10 +145,10 @@ class Tournament(models.Model):
     )
     name = models.CharField(max_length=50, db_column="name")
     structure = models.JSONField(db_column="structure", null=True, blank=True)
-    score_depth = models.IntegerField(
+    result_depth = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(3)],
         default=1,
-        db_column="score_depth",
+        db_column="result_depth",
     )
     discipline = models.ForeignKey(
         Discipline,
@@ -309,6 +309,11 @@ class Game(models.Model):
             ('completed', 'Completed'),
             ('cancelled', 'Cancelled'),
         ],
+        null=True,
+        blank=True
+    )
+    result = models.JSONField(
+        db_column="result",
         null=True,
         blank=True
     )

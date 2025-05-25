@@ -331,3 +331,101 @@ document.addEventListener('input', function(e) {
         calculateSetScore(setNum);
     }
 });
+
+// Add form submit handler
+document.querySelector('form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    let resultData = {};
+    
+    if (depth === 1) {
+        const team1Score = parseInt(document.querySelector('input[name="team1_score"]').value) || 0;
+        const team2Score = parseInt(document.querySelector('input[name="team2_score"]').value) || 0;
+        
+        resultData = {
+            result: [team1Score, team2Score],
+            details: []
+        };
+    } else if (depth === 2) {
+        const sets = document.getElementsByClassName('set-container');
+        const setResults = [];
+        
+        Array.from(sets).forEach((set) => {
+            const team1Score = parseInt(set.querySelector('input[name^="team1_set"]').value) || 0;
+            const team2Score = parseInt(set.querySelector('input[name^="team2_set"]').value) || 0;
+            
+            setResults.push({
+                result: [team1Score, team2Score],
+                details: []
+            });
+        });
+        
+        const team1SetsWon = setResults.filter(s => s.result[0] > s.result[1]).length;
+        const team2SetsWon = setResults.filter(s => s.result[1] > s.result[0]).length;
+        
+        resultData = {
+            result: [team1SetsWon, team2SetsWon],
+            details: setResults
+        };
+    } else if (depth === 3) {
+        const sets = document.getElementsByClassName('set-container');
+        const setResults = [];
+        
+        Array.from(sets).forEach((set) => {
+            const games = set.getElementsByClassName('game-row');
+            const gameResults = [];
+            
+            Array.from(games).forEach((game) => {
+                const team1Score = parseInt(game.querySelector('input[name^="team1_"]').value) || 0;
+                const team2Score = parseInt(game.querySelector('input[name^="team2_"]').value) || 0;
+                
+                gameResults.push({
+                    result: [team1Score, team2Score],
+                    details: []
+                });
+            });
+            
+            const team1GamesWon = gameResults.filter(g => g.result[0] > g.result[1]).length;
+            const team2GamesWon = gameResults.filter(g => g.result[1] > g.result[0]).length;
+            
+            setResults.push({
+                result: [team1GamesWon, team2GamesWon],
+                details: gameResults
+            });
+        });
+        
+        const team1SetsWon = setResults.filter(s => s.result[0] > s.result[1]).length;
+        const team2SetsWon = setResults.filter(s => s.result[1] > s.result[0]).length;
+        
+        resultData = {
+            result: [team1SetsWon, team2SetsWon],
+            details: setResults
+        };
+    }
+    
+    // Get CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    // Get game ID from form action URL
+    const gameId = window.location.pathname.split('/').filter(Boolean).pop();
+    
+    // Send results to server
+    fetch(`/teams/game/${gameId}/save-result`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: `result=${JSON.stringify(resultData)}`
+    })
+    .then(response => {
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            console.error('Error saving results');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+});
