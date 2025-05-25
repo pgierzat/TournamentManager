@@ -137,6 +137,12 @@ class Tournament(models.Model):
         ("cancelled", "Cancelled"),
     ]
     id = models.AutoField(primary_key=True, db_column="idTournament")
+    owner = models.ForeignKey(
+        Player,
+        on_delete=models.CASCADE,
+        related_name="tournaments",
+        db_column="idOwner",
+    )
     name = models.CharField(max_length=50, db_column="name")
     structure = models.JSONField(db_column="structure", null=True, blank=True)
     score_depth = models.IntegerField(
@@ -236,6 +242,11 @@ class TournamentTeam(models.Model):
 
 
 class Game(models.Model):
+    WINNER_CHOICES = [
+        (0, "Draw"),
+        (1, "Team 1"),
+        (2, "Team 2"),
+    ]
     id = models.AutoField(primary_key=True, db_column="idGame")
     tournament = models.ForeignKey(
         Tournament,
@@ -243,7 +254,7 @@ class Game(models.Model):
         related_name="games",
         db_column="idTournament",
     )
-    date = models.DateField(db_column="date")
+    date = models.DateField(null=True, blank=True, db_column="date")
     team1 = models.ForeignKey(
         TournamentTeam,
         on_delete=models.CASCADE,
@@ -255,6 +266,45 @@ class Game(models.Model):
         on_delete=models.CASCADE,
         related_name="away_games",
         db_column="idTeam2",
+        null=True,
+        blank=True,
+    )
+    winner = models.IntegerField(
+        db_column="winner",
+        choices=WINNER_CHOICES,
+        null=True,
+        blank=True,
+        help_text="0=Draw, 1=Team1 won, 2=Team2 won, null=Not decided",
+    )
+    round = models.IntegerField(
+        db_column="round",
+        null=True,
+        blank=True,
+        help_text="Tournament round number"
+    )
+    is_knockout = models.BooleanField(
+        db_column="isKnockout",
+        default=True,
+        help_text="True for knockout games, False for group stage games"
+    )
+    group = models.IntegerField(
+        db_column="group",
+        null=True,
+        blank=True,
+        help_text="Group number for group stage games"
+    )
+    status = models.CharField(
+        max_length=20,
+        db_column="status",
+        default="scheduled",
+        choices=[
+            ('scheduled', 'Scheduled'),
+            ('in_progress', 'In Progress'),
+            ('completed', 'Completed'),
+            ('cancelled', 'Cancelled'),
+        ],
+        null=True,
+        blank=True
     )
 
     class Meta:

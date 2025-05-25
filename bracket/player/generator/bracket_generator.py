@@ -9,7 +9,7 @@ class BracketGenerator():
         self.teams = teams
         self.no_teams = len(teams)
 
-        if self.no_teams <= 2:
+        if self.no_teams < 2:
             raise NotEnoughTeamsToGenerateBracketError()
 
         unique_teams = set(teams)
