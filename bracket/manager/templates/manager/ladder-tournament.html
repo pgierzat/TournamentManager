@@ -188,12 +188,34 @@
                                         </select>
                                     </div>
 
-                                    <!-- Team Size -->
+                                    <!-- Tournament Depth -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="score_depth" class="form-label">Score Depth<span
+                                                class="text-danger">*</span></label>
+                                        <select class="form-select" id="score_depth" name="score_depth"
+                                            required>
+                                            <option value="1">1 (e.g. Goals, Points)</option>
+                                            <option value="2" selected>2 (e.g. Gems, Sets) </option>
+                                            <option value="3">3 (e.g. Games)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Starting squad size-->
+
                                     <div class="col-md-4 mb-3">
                                         <label for="team_size" class="form-label">Team Size<span
                                                 class="text-danger">*</span></label>
-                                        <input type="number" class="form-control" id="team_size" name="team_size"
+                                        <input type="number" class="form-control" id="team_size" name="starting_team_size"
                                             min="1" value="5" required>
+                                        <small class="form-text text-muted">Number of starting players allowed in game</small>
+                                    </div>
+
+                                    <!-- Bench size -->
+                                    <div class="col-md-4 mb-3">
+                                        <label for="bench_size" class="form-label">Bench Size <small class="text-muted">(Optional)</small></label>
+                                        <input type="number" class="form-control" id="bench_size" name="bench_size"
+                                            min="0" value="0">
+                                        <small class="form-text text-muted">Number of substitute players allowed per team</small>
                                     </div>
                                 </div>
 

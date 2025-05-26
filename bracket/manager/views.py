@@ -41,8 +41,8 @@ def join_tournament_view(request):
     selected_type = request.GET.get("type", "")
 
     tournaments = Tournament.objects.filter(
-        is_public=True,
-    ).exclude(status="completed")
+        is_public=True, status="registration"
+    )
 
     if search_query:
         tournaments = tournaments.filter(name__icontains=search_query)
@@ -52,6 +52,7 @@ def join_tournament_view(request):
 
     if selected_type:
         tournaments = tournaments.filter(tournament_mode=selected_type)
+
 
     user_teams = Team.objects.filter(owner__user=request.user).distinct()
 
@@ -153,7 +154,9 @@ def create_ladder_view(request):
             discipline_id = request.POST.get("discipline")
             description = request.POST.get("description")
             size = request.POST.get("tournament_size")
-            team_size = request.POST.get("team_size")
+            start_size = request.POST.get("starting_team_size")
+            bench_size = request.POST.get("bench_size")
+            score_depth = request.POST.get("score_depth")
             start_date = request.POST.get("start_date")
             end_date = request.POST.get("end_date")
             reg_deadline = request.POST.get("registration_deadline")
@@ -170,7 +173,9 @@ def create_ladder_view(request):
                 description=description,
                 tournament_mode="bracket",
                 size=size,
-                team_size=team_size,
+                score_depth=score_depth,
+                starting_size=start_size,
+                bench_size=bench_size,
                 start_date=start_date if start_date else None,
                 end_date=end_date if end_date else None,
                 registration_deadline=reg_deadline if reg_deadline else None,
@@ -202,7 +207,9 @@ def create_laddergroups_view(request):
             size = request.POST.get("tournament_size")
             group_count = request.POST.get("group_count")
             teams_advancing = request.POST.get("teams_advancing")
-            team_size = request.POST.get("team_size")
+            start_size = request.POST.get("starting_team_size")
+            bench_size = request.POST.get("bench_size")
+            score_depth = request.POST.get("score_depth")
             start_date = request.POST.get("start_date")
             end_date = request.POST.get("end_date")
             reg_deadline = request.POST.get("registration_deadline")
@@ -221,7 +228,9 @@ def create_laddergroups_view(request):
                 size=size,
                 group_count=group_count,
                 teams_advancing=teams_advancing,
-                team_size=team_size,
+                score_depth=score_depth,
+                starting_size=start_size,
+                bench_size=bench_size,
                 start_date=start_date if start_date else None,
                 end_date=end_date if end_date else None,
                 registration_deadline=reg_deadline if reg_deadline else None,
@@ -251,7 +260,9 @@ def create_league_view(request):
             discipline_id = request.POST.get("discipline")
             description = request.POST.get("description")
             size = request.POST.get("tournament_size")
-            team_size = request.POST.get("team_size")
+            start_size = request.POST.get("starting_team_size")
+            bench_size = request.POST.get("bench_size")
+            score_depth = request.POST.get("score_depth")
             points_win = request.POST.get("points_win")
             points_draw = request.POST.get("points_draw")
             points_loss = request.POST.get("points_loss")
@@ -274,7 +285,9 @@ def create_league_view(request):
                 points_win=points_win,
                 points_draw=points_draw,
                 points_loss=points_loss,
-                team_size=team_size,
+                score_depth=score_depth,
+                starting_size=start_size,
+                bench_size=bench_size,
                 start_date=start_date if start_date else None,
                 end_date=end_date if end_date else None,
                 registration_deadline=reg_deadline if reg_deadline else None,

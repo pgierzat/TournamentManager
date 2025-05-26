@@ -179,7 +179,6 @@ class Tournament(models.Model):
     registration_deadline = models.DateField(
         db_column="registrationDeadline", null=True, blank=True
     )
-    team_size = models.IntegerField(db_column="teamSize", default=5)
     allow_non_registered = models.BooleanField(
         db_column="allowNonRegistered", default=False
     )
