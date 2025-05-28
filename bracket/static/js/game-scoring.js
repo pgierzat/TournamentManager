@@ -1,11 +1,23 @@
 // Initialize based on depth
 const depth = parseInt(document.getElementById('sets-container')?.dataset.depth || 1);
 
+// Get existing result data from context (passed from Django template)
+let existingResult = null;
+try {
+    const resultElement = document.getElementById('existing-result-data');
+    console.log(resultElement)
+    if (resultElement && resultElement.textContent.trim()) {
+        existingResult = JSON.parse(resultElement.textContent);
+    }
+} catch (e) {
+    console.log('No existing result data or invalid JSON');
+}
+
 function createSetTemplate(setNumber) {
     return `
         <div class="row align-items-center mb-3">
             <div class="col"></div>
-            <div class="col-1 d-flex align-items-center">
+            <div class="col-2 d-flex align-items-center">
                 <button class="btn btn-sm mx-auto" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-games-${setNumber}">
                     <h6 class="text-center m-0">Set ${setNumber}</h6>
                 </button>
@@ -14,7 +26,7 @@ function createSetTemplate(setNumber) {
                 <button type="button" class="btn btn-sm btn-outline-danger remove-set">×</button>
             </div>
         </div>
-        <div class="set-row row mb-3 align-items-center">
+        <div class="set-row row mb-4 align-items-center">
             <div class="col text-end">
                 <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set${setNumber}" min="0" max="99" value="0" required ${depth > 2 ? 'readonly' : ''}>
             </div>
@@ -51,6 +63,212 @@ function createGameTemplate(setNumber, gameNumber) {
 
 let setCount = 1;
 let gameCounts = { 1: 1 };
+
+function loadExistingResults() {
+    if (!existingResult) return;
+
+    if (depth === 1) {
+        // Load match score only
+        document.querySelector('input[name="team1_score"]').value = existingResult.result[0] || 0;
+        document.querySelector('input[name="team2_score"]').value = existingResult.result[1] || 0;
+        updateScoreHighlighting();
+    } else if (depth === 2) {
+        // Load match score
+        document.querySelector('input[name="team1_score"]').value = existingResult.result[0] || 0;
+        document.querySelector('input[name="team2_score"]').value = existingResult.result[1] || 0;
+
+        // Load sets
+        if (existingResult.details && existingResult.details.length > 0) {
+            // Remove existing sets except the first one
+            const setsContainer = document.getElementById('sets-container');
+            const existingSets = setsContainer.querySelectorAll('.set-container');
+            for (let i = 1; i < existingSets.length; i++) {
+                existingSets[i].remove();
+            }
+
+            // Load first set
+            if (existingResult.details[0]) {
+                document.querySelector('input[name="team1_set1"]').value = existingResult.details[0].result[0] || 0;
+                document.querySelector('input[name="team2_set1"]').value = existingResult.details[0].result[1] || 0;
+            }
+
+            // Add additional sets
+            for (let i = 1; i < existingResult.details.length; i++) {
+                setCount++;
+                gameCounts[setCount] = 1;
+                const container = document.getElementById('sets-container');
+                const newSet = document.createElement('div');
+                newSet.className = 'set-container mb-4';
+                newSet.innerHTML = createSetTemplate(setCount);
+                container.appendChild(newSet);
+
+                // Set values for the new set
+                document.querySelector(`input[name="team1_set${setCount}"]`).value = existingResult.details[i].result[0] || 0;
+                document.querySelector(`input[name="team2_set${setCount}"]`).value = existingResult.details[i].result[1] || 0;
+            }
+        }
+        updateAllScoreHighlighting();
+    } else if (depth === 3) {
+        // Load match score
+        document.querySelector('input[name="team1_score"]').value = existingResult.result[0] || 0;
+        document.querySelector('input[name="team2_score"]').value = existingResult.result[1] || 0;
+
+        // Load sets and games
+        if (existingResult.details && existingResult.details.length > 0) {
+            // Remove existing sets except the first one
+            const setsContainer = document.getElementById('sets-container');
+            const existingSets = setsContainer.querySelectorAll('.set-container');
+            for (let i = 1; i < existingSets.length; i++) {
+                existingSets[i].remove();
+            }
+
+            // Load first set
+            loadSetData(1, existingResult.details[0]);
+
+            // Add additional sets
+            for (let i = 1; i < existingResult.details.length; i++) {
+                setCount++;
+                const container = document.getElementById('sets-container');
+                const newSet = document.createElement('div');
+                newSet.className = 'set-container mb-4';
+                newSet.innerHTML = createSetTemplate(setCount);
+                container.appendChild(newSet);
+
+                loadSetData(setCount, existingResult.details[i]);
+            }
+        }
+        updateAllScoreHighlighting();
+    }
+}
+
+function loadSetData(setNumber, setData) {
+    if (!setData) return;
+
+    // Set set score
+    document.querySelector(`input[name="team1_set${setNumber}"]`).value = setData.result[0] || 0;
+    document.querySelector(`input[name="team2_set${setNumber}"]`).value = setData.result[1] || 0;
+
+    // Load games if they exist
+    if (setData.details && setData.details.length > 0) {
+        const gamesContainer = document.getElementById(`games-container-${setNumber}`);
+        
+        // Remove existing games except the first one
+        const existingGames = gamesContainer.querySelectorAll('.game-row');
+        for (let i = 1; i < existingGames.length; i++) {
+            existingGames[i].remove();
+        }
+
+        // Load first game
+        if (setData.details[0]) {
+            document.querySelector(`input[name="team1_set${setNumber}_game1"]`).value = setData.details[0].result[0] || 0;
+            document.querySelector(`input[name="team2_set${setNumber}_game1"]`).value = setData.details[0].result[1] || 0;
+        }
+
+        // Add additional games
+        gameCounts[setNumber] = setData.details.length;
+        for (let i = 1; i < setData.details.length; i++) {
+            const gameNumber = i + 1;
+            const newGame = document.createElement('div');
+            newGame.innerHTML = createGameTemplate(setNumber, gameNumber);
+            gamesContainer.appendChild(newGame.firstElementChild);
+
+            // Set values for the new game
+            document.querySelector(`input[name="team1_set${setNumber}_game${gameNumber}"]`).value = setData.details[i].result[0] || 0;
+            document.querySelector(`input[name="team2_set${setNumber}_game${gameNumber}"]`).value = setData.details[i].result[1] || 0;
+        }
+    }
+}
+
+function updateScoreHighlighting() {
+    if (depth === 1) {
+        const team1Score = parseInt(document.querySelector('input[name="team1_score"]').value) || 0;
+        const team2Score = parseInt(document.querySelector('input[name="team2_score"]').value) || 0;
+        
+        const team1Input = document.querySelector('input[name="team1_score"]');
+        const team2Input = document.querySelector('input[name="team2_score"]');
+        
+        team1Input.classList.remove('game-input-win', 'game-input-lose');
+        team2Input.classList.remove('game-input-win', 'game-input-lose');
+        
+        if (team1Score > team2Score) {
+            team1Input.classList.add('game-input-win');
+            team2Input.classList.add('game-input-lose');
+        } else if (team2Score > team1Score) {
+            team2Input.classList.add('game-input-win');
+            team1Input.classList.add('game-input-lose');
+        }
+    }
+}
+
+function updateAllScoreHighlighting() {
+    // Update match score highlighting
+    const team1MatchScore = parseInt(document.querySelector('input[name="team1_score"]').value) || 0;
+    const team2MatchScore = parseInt(document.querySelector('input[name="team2_score"]').value) || 0;
+    
+    const team1MatchInput = document.querySelector('input[name="team1_score"]');
+    const team2MatchInput = document.querySelector('input[name="team2_score"]');
+    
+    team1MatchInput.classList.remove('game-input-win', 'game-input-lose');
+    team2MatchInput.classList.remove('game-input-win', 'game-input-lose');
+    
+    if (team1MatchScore > team2MatchScore) {
+        team1MatchInput.classList.add('game-input-win');
+        team2MatchInput.classList.add('game-input-lose');
+    } else if (team2MatchScore > team1MatchScore) {
+        team2MatchInput.classList.add('game-input-win');
+        team1MatchInput.classList.add('game-input-lose');
+    }
+
+    // Update set score highlighting
+    const sets = document.getElementsByClassName('set-container');
+    Array.from(sets).forEach((set, index) => {
+        const setNumber = index + 1;
+        const team1SetInput = document.querySelector(`input[name="team1_set${setNumber}"]`);
+        const team2SetInput = document.querySelector(`input[name="team2_set${setNumber}"]`);
+        
+        if (team1SetInput && team2SetInput) {
+            const team1Score = parseInt(team1SetInput.value) || 0;
+            const team2Score = parseInt(team2SetInput.value) || 0;
+            
+            team1SetInput.classList.remove('game-input-win', 'game-input-lose');
+            team2SetInput.classList.remove('game-input-win', 'game-input-lose');
+            
+            if (team1Score > team2Score) {
+                team1SetInput.classList.add('game-input-win');
+                team2SetInput.classList.add('game-input-lose');
+            } else if (team2Score > team1Score) {
+                team2SetInput.classList.add('game-input-win');
+                team1SetInput.classList.add('game-input-lose');
+            }
+
+            // Update game highlighting for this set if depth is 3
+            if (depth === 3) {
+                const gamesContainer = document.getElementById(`games-container-${setNumber}`);
+                if (gamesContainer) {
+                    const games = gamesContainer.getElementsByClassName('game-row');
+                    Array.from(games).forEach((game) => {
+                        const team1GameInput = game.querySelector(`input[name^="team1_set${setNumber}_game"]`);
+                        const team2GameInput = game.querySelector(`input[name^="team2_set${setNumber}_game"]`);
+                        
+                        const team1GameScore = parseInt(team1GameInput.value) || 0;
+                        const team2GameScore = parseInt(team2GameInput.value) || 0;
+                        
+                        team1GameInput.classList.remove('game-input-win', 'game-input-lose');
+                        team2GameInput.classList.remove('game-input-win', 'game-input-lose');
+                        
+                        if (team1GameScore > team2GameScore) {
+                            team1GameInput.classList.add('game-input-win');
+                            team2GameInput.classList.add('game-input-lose');
+                        } else if (team2GameScore > team1GameScore) {
+                            team2GameInput.classList.add('game-input-win');
+                            team1GameInput.classList.add('game-input-lose');
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
 
 function calculateSetScore(setNum) {
     const gamesContainer = document.getElementById(`games-container-${setNum}`);
@@ -165,11 +383,11 @@ if (depth > 1) {
 }
 
 if (depth == 2) {
-    team1Set1.readOnly = false;
-    team2Set1.readOnly = false;
+    if (team1Set1) team1Set1.readOnly = false;
+    if (team2Set1) team2Set1.readOnly = false;
 } else if(depth > 2) {
-    team1Set1.readOnly = true;
-    team2Set1.readOnly = true;
+    if (team1Set1) team1Set1.readOnly = true;
+    if (team2Set1) team2Set1.readOnly = true;
 }
     
 // Add Set Button
@@ -215,10 +433,10 @@ document.addEventListener('click', function(e) {
                 // Update input names
                 set.querySelector(`input[name^="team1_set"]`).name = `team1_set${setNumber}`;
                 set.querySelector(`input[name^="team2_set"]`).name = `team2_set${setNumber}`;
-                // Update collapse target
-                set.querySelector('button[data-bs-toggle="collapse"]').dataset.bsTarget = `#collapse-games-${setNumber}`;
                 
                 if (depth === 3) {
+                    // Update collapse target
+                    set.querySelector('button[data-bs-toggle="collapse"]').dataset.bsTarget = `#collapse-games-${setNumber}`;
                     // Update games container ID
                     const gamesContainer = set.querySelector('.games-container');
                     gamesContainer.id = `games-container-${setNumber}`;
@@ -287,26 +505,14 @@ document.addEventListener('DOMContentLoaded', function() {
             el.style.display = 'none';
         });
     }
+
+    // Load existing results after DOM is ready
+    loadExistingResults();
 });
 
 document.addEventListener('input', function(e) {
     if (depth === 1 && e.target.name && (e.target.name === 'team1_score' || e.target.name === 'team2_score')) {
-        const team1Score = parseInt(document.querySelector('input[name="team1_score"]').value) || 0;
-        const team2Score = parseInt(document.querySelector('input[name="team2_score"]').value) || 0;
-        
-        const team1Input = document.querySelector('input[name="team1_score"]');
-        const team2Input = document.querySelector('input[name="team2_score"]');
-        
-        team1Input.classList.remove('game-input-win', 'game-input-lose');
-        team2Input.classList.remove('game-input-win', 'game-input-lose');
-        
-        if (team1Score > team2Score) {
-            team1Input.classList.add('game-input-win');
-            team2Input.classList.add('game-input-lose');
-        } else if (team2Score > team1Score) {
-            team2Input.classList.add('game-input-win');
-            team1Input.classList.add('game-input-lose');
-        }
+        updateScoreHighlighting();
     } else if (depth === 2 && e.target.name && e.target.name.includes('set')) {
         const setNum = e.target.name.split('_')[1].replace('set', '');
         const team1SetInput = document.querySelector(`input[name="team1_set${setNum}"]`);

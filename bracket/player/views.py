@@ -483,6 +483,7 @@ def game_view(request, game_id=None):
 
     available_statistics = StatisticType.objects.filter(discipline=game.tournament.discipline).all()
 
+    print(game.result)
     context = {
         "game": game,
         "team1": game.team1.team,
@@ -491,7 +492,8 @@ def game_view(request, game_id=None):
         "team1_players": team1_players,
         "team2_players": team2_players,
         "available_statistics": available_statistics,
-        "depth": 3
+        "depth": game.tournament.result_depth,
+        "result": json.dumps(game.result)
     }
 
     return render(request, "game.html", context)
@@ -506,10 +508,10 @@ def save_game_result(request, game_id):
         return HttpResponse(status=404)
         
     result = json.loads(request.POST.get('result'))
-    if not (result):
+    print(result)
+    if not (result and validate_result_format(result, game.tournament.result_depth)):
+        messages.error(request, "Failed to save result")
         return HttpResponse(status=400)
-    
-    print(validate_result_format(result, game.tournament.result_depth))
     
     user = request.user
     account = Account.objects.filter(user=user).first()
@@ -520,7 +522,9 @@ def save_game_result(request, game_id):
     # Save the result
     game.result = result
     game.save()
-    
+
+    messages.success(request, "Result saved")
+
     return HttpResponse(status=200)
 
 @login_required(login_url='core:login')
