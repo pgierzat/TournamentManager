@@ -8,7 +8,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <meta name="description" content="" />
-    <meta name="author" content="" />`
+    <meta name="author" content="" />
     <title>Dashboard - SB Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
     <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
@@ -139,27 +139,33 @@
                                             <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show"
                                                 role="alert">
                                                 {{ message }}
-                                                <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                                <button type="button" class="btn-close my-auto" data-bs-dismiss="alert"
                                                     aria-label="Close"></button>
                                             </div>
                                         {% endfor %}
                                     {% endif %}
+
+                                    <!-- Hidden element for existing result data -->
+                                    <div id="existing-result-data" style="display: none;">
+                                        {% if result %}{{ result|safe }}{% endif %}
+                                    </div>
+
                                     <form action="{% url 'player:game' game.id %}" method="post" class="mt-4">
                                         {% csrf_token %}
                                         <!-- Match Score -->
                                         <h5 class="text-center mb-3">Match Score</h5>
                                         <div class="row mb-4">
                                             <div class="col text-end">
-                                                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_score" min="0" value="0" required {% if depth > 1 %}readonly{% endif %}>
+                                                <input type="number" class="form-control d-inline-block game-input text-end" name="team1_score" min="0" value="0" required>
                                             </div>
                                             <div class="col-1 text-center">:</div>
                                             <div class="col">
-                                                <input type="number" class="form-control d-inline-block game-input" name="team2_score" min="0" value="0" required {% if depth > 1 %}readonly{% endif %}>
+                                                <input type="number" class="form-control d-inline-block game-input" name="team2_score" min="0" value="0" required>
                                             </div>
                                         </div>
 
                                         <!-- Sets Container -->
-                                        {% if depth > 1 %}
+                                        {% if depth >= 2 %}
                                         <div id="sets-container" data-depth="{{ depth }}">
                                             <div class="set-container mb-4">
                                                 <!-- Set Score -->
@@ -176,13 +182,14 @@
                                                 </div>
                                                 <div class="set-row row mb-4 align-items-center">
                                                     <div class="col text-end">
-                                                        <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set1" min="0" max="99" value="0" required readonly>
+                                                        <input type="number" class="form-control d-inline-block game-input text-end" name="team1_set1" min="0" max="99" value="0" required {% if depth > 2 %}readonly{% endif %}>
                                                     </div>
                                                     <div class="col-1 text-center">:</div>
                                                     <div class="col">
-                                                        <input type="number" class="form-control d-inline-block game-input" name="team2_set1" min="0" max="99" value="0" required readonly>
+                                                        <input type="number" class="form-control d-inline-block game-input" name="team2_set1" min="0" max="99" value="0" required {% if depth > 2 %}readonly{% endif %}>
                                                     </div>
                                                 </div>
+                                                {% if depth == 3 %}
                                                 <div class="collapse show" id="collapse-games-1">
                                                     <div class="games-container" id="games-container-1">
                                                         <div class="game-row row mb-2 align-items-center">
@@ -201,11 +208,12 @@
                                                         <button type="button" class="btn btn-sm btn-outline-secondary add-game" data-set="1">Add Game</button>
                                                     </div>
                                                 </div>
+                                                {% endif %}
                                             </div>
                                         </div>
                                         {% endif %}
                                         <div class="text-center mt-3">
-                                            {% if depth > 1 %}
+                                            {% if depth >= 2 %}
                                             <button type="button" class="btn btn-secondary" id="addSetBtn">Add Set</button>
                                             {% endif %}
                                             <button type="submit" class="btn btn-primary ms-2">Submit Result</button>
@@ -296,10 +304,10 @@
                                     <script src="{% static 'js/game-scoring.js' %}"></script>
                                     <script src="{% static 'js/player-statistics.js' %}"></script>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            </div>
+        </div>
+    </div>
+</div>
             </main>
             <footer class="py-4">
                 <div class="container-fluid px-4">
@@ -319,8 +327,6 @@
         crossorigin="anonymous"></script>
     <script src="{% static 'js/scripts.js' %}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-    <script src="{% static 'assets/demo/chart-area-demo.js' %}"></script>
-    <script src="{% static 'assets/demo/chart-bar-demo.js' %}"></script>
     <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
         crossorigin="anonymous"></script>
     <script src="{% static 'js/datatables-simple-demo.js' %}"></script>

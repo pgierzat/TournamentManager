@@ -102,3 +102,69 @@ def calculate_team_games_statistics(games):
 
     return summary
 
+def validate_result_format(result, depth):
+    """
+    Validate game result format based on tournament depth
+    Returns bool indicating if format is valid
+    """
+    try:
+        if not isinstance(result, dict) or 'result' not in result or 'details' not in result:
+            return False
+
+        match_result = result['result']
+        if not isinstance(match_result, list) or len(match_result) != 2:
+            return False
+
+        if not all(isinstance(x, int) and x >= 0 for x in match_result):
+            return False
+
+        if depth == 1:
+            if len(result['details']) > 0:
+                return False
+            return True
+
+        sets = result['details']
+        if not isinstance(sets, list) or len(sets) == 0:
+            return False
+
+        for set_result in sets:
+            if not isinstance(set_result, dict) or 'result' not in set_result or 'details' not in set_result:
+                return False
+            
+            set_scores = set_result['result']
+            if not isinstance(set_scores, list) or len(set_scores) != 2:
+                return False
+            
+            if not all(isinstance(x, int) and x >= 0 for x in set_scores):
+                return False
+
+            if depth == 3:
+                games = set_result['details']
+                if not isinstance(games, list) or len(games) == 0:
+                    return False
+
+                for game in games:
+                    if not isinstance(game, dict) or 'result' not in game:
+                        return False
+                    
+                    game_scores = game['result']
+                    if not isinstance(game_scores, list) or len(game_scores) != 2:
+                        return False
+                    
+                    if not all(isinstance(x, int) and x >= 0 for x in game_scores):
+                        return False
+
+                team1_games = sum(1 for g in games if g['result'][0] > g['result'][1])
+                team2_games = sum(1 for g in games if g['result'][1] > g['result'][0])
+                if set_scores != [team1_games, team2_games]:
+                    return False
+
+        team1_sets = sum(1 for s in sets if s['result'][0] > s['result'][1])
+        team2_sets = sum(1 for s in sets if s['result'][1] > s['result'][0])
+        if match_result != [team1_sets, team2_sets]:
+            return False
+
+        return True
+
+    except Exception:
+        return False

@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from player.forms import TeamRoleForm
-from player.services import change_team_role, set_new_team_owner, calculate_team_games_statistics
+from player.services import change_team_role, set_new_team_owner, calculate_team_games_statistics, validate_result_format
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 from itertools import groupby
 from operator import attrgetter
@@ -395,12 +395,13 @@ def game_view(request, game_id=None):
         messages.error(request, "Game not found")
         return redirect("core:index")
     
+    depth = game.tournament.result_depth
+
     user = request.user
     account = Account.objects.filter(user=user).first()
     player = account.player
 
     #Hardcoded depth, change after merge
-    depth = 3
 
     
     # Provide acces only for tournament owner
@@ -473,8 +474,6 @@ def game_view(request, game_id=None):
                 "details": sets
             }
 
-        print(result_data)
-
     team1_players = TeamPlayer.objects.filter(team=game.team1.team).all()
     team2_players = TeamPlayer.objects.filter(team=game.team2.team).all()
 
@@ -484,6 +483,7 @@ def game_view(request, game_id=None):
 
     available_statistics = StatisticType.objects.filter(discipline=game.tournament.discipline).all()
 
+    print(game.result)
     context = {
         "game": game,
         "team1": game.team1.team,
@@ -492,10 +492,40 @@ def game_view(request, game_id=None):
         "team1_players": team1_players,
         "team2_players": team2_players,
         "available_statistics": available_statistics,
-        "depth": 3
+        "depth": game.tournament.result_depth,
+        "result": json.dumps(game.result)
     }
 
     return render(request, "game.html", context)
+
+@login_required
+def save_game_result(request, game_id):
+    if request.method != "POST":
+       return HttpResponse(status=405)
+
+    game = Game.objects.filter(id=game_id).first()
+    if not game:
+        return HttpResponse(status=404)
+        
+    result = json.loads(request.POST.get('result'))
+    print(result)
+    if not (result and validate_result_format(result, game.tournament.result_depth)):
+        messages.error(request, "Failed to save result")
+        return HttpResponse(status=400)
+    
+    user = request.user
+    account = Account.objects.filter(user=user).first()
+    
+    if game.tournament.owner != account.player:
+        return HttpResponse(status=403)
+        
+    # Save the result
+    game.result = result
+    game.save()
+
+    messages.success(request, "Result saved")
+
+    return HttpResponse(status=200)
 
 @login_required(login_url='core:login')
 def update_statistic_view(request, game_id):
@@ -514,7 +544,6 @@ def update_statistic_view(request, game_id):
         return HttpResponse(status=400)
 
     try:
-        print(player_id)
         player = TeamPlayer.objects.get(id=player_id)
         stat_type = StatisticType.objects.get(id=stat_type_id)
         
