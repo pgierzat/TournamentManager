@@ -11365,3 +11365,113 @@ body {
   padding: 0.5rem !important;
   margin-bottom: var(--bs-alert-margin-bottom);
 }
+
+.game-score-display {
+    font-size: 2rem;
+    font-weight: bold;
+    text-align: center;
+    padding: 15px;
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+    background-color: #f8f9fa;
+    width: 60%;
+}
+.game-score-win {
+    background-color: #d4edda;
+    border-color: #28a745;
+    color: #155724;
+}
+.game-score-lose {
+    background-color: #f8d7da;
+    border-color: #dc3545;
+    color: #721c24;
+}
+.set-score-display {
+    font-size: 1.5rem;
+    font-weight: 300;
+    text-align: center;
+    padding: 20px 10px;
+    background-color: #ffffff;
+    color: #495057;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.set-score-display::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 2px;
+    background: #6c757d;
+    transition: all 0.3s ease;
+}
+
+.set-score-win {
+    color: #28a745;
+} 
+
+.set-score-win::after {
+    background: #28a745;
+    width: 45px;
+}
+
+.set-score-lose {
+    color: #dc3545;
+}
+
+.set-score-lose::after {
+    background: #dc3545;
+    width: 45px;
+}
+.game-detail-score {
+  font-size: 1.1rem;
+  font-weight: 500;
+  text-align: center;
+  padding: 8px;
+  background-color: #fff;
+  color: #495057;
+}
+.game-detail-win {
+  color: #28a745;
+}
+.game-detail-lose {
+  color: #dc3545;
+}
+.stat-badge {
+    background-color: #e9ecef;
+    color: #495057;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    margin: 2px;
+    display: inline-block;
+}
+.team-name {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #495057;
+}
+.score-colon {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #6c757d;
+}
+.collapse-header {
+    cursor: pointer;
+    user-select: none;
+}
+.collapse-header:hover {
+    background-color: #f8f9fa;
+}
+.no-result-message {
+    text-align: center;
+    color: #6c757d;
+    font-style: italic;
+    padding: 40px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    margin: 20px 0;
+}
