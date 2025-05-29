@@ -400,13 +400,7 @@ def game_view(request, game_id=None):
     user = request.user
     account = Account.objects.filter(user=user).first()
     player = account.player
-
-    #Hardcoded depth, change after merge
-
-    
-    # Provide acces only for tournament owner
-    # if team.owner == account:
-    #     return redirect(reverse("player:manage_team", args=[team_id]))
+    print()
 
     if request.method == "POST":
         result_data = {}
@@ -495,8 +489,11 @@ def game_view(request, game_id=None):
         "depth": game.tournament.result_depth,
         "result": json.dumps(game.result)
     }
-
-    return render(request, "game.html", context)
+    print(game.tournament.owner.id, account.player)
+    if game.tournament.owner == account.player:
+        return render(request, "game-editor.html", context)
+    else:
+        return render(request, "game-viewer.html", context)
 
 @login_required
 def save_game_result(request, game_id):
