@@ -150,11 +150,7 @@
                                                         <span class="fw-bold">{{ player.player.nick }}</span>
                                                         <div class="text-end">
                                                             {% for stat in player.stats %}
-                                                            <div class="stat-badge">
-                                                                {{ stat.statistic_type.name }}: {{ stat.value }}
-                                                            </div>
-                                                            {% empty %}
-                                                            <small class="text-muted">No statistics recorded</small>
+                                                            <div class="stat-badge" data-stat-name="{{ stat.statistic_type.name }}" data-stat-value="{{ stat.value }}"></div>
                                                             {% endfor %}
                                                         </div>
                                                     </div>
@@ -175,11 +171,7 @@
                                                         <span class="fw-bold">{{ player.player.nick }}</span>
                                                         <div class="text-end">
                                                             {% for stat in player.stats %}
-                                                            <div class="stat-badge">
-                                                                {{ stat.statistic_type.name }}: {{ stat.value }}
-                                                            </div>
-                                                            {% empty %}
-                                                            <small class="text-muted">No statistics recorded</small>
+                                                            <div class="stat-badge" data-stat-name="{{ stat.statistic_type.name }}" data-stat-value="{{ stat.value }}"></div>
                                                             {% endfor %}
                                                         </div>
                                                     </div>

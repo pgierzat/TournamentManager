@@ -128,7 +128,29 @@ function displayResults() {
     container.innerHTML = html;
 }
 
+function displayStatistics() {
+    const badges = document.getElementsByClassName('stat-badge');
+
+    Array.from(badges).forEach((badge) => {
+        const statName = badge.dataset.statName;
+        const emoji = getStatEmoji(statName);
+
+        const statValue = Number(badge.dataset.statValue);
+        const parsedValue = Number.isInteger(statValue) ? parseInt(statValue).toString() : statValue;
+        badge.textContent = `${emoji} ${parsedValue}`
+    
+        new bootstrap.Tooltip(badge, {
+            title: statName.toUpperCase(),
+            placement: 'top',
+            trigger: 'hover'
+        });
+    })
+
+    statDisplay.style.cursor = 'pointer';
+}
+
 // Load results when DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
     displayResults();
+    displayStatistics();
 });
