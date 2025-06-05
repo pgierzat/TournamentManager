@@ -4243,14 +4243,14 @@ textarea.form-control-lg {
 
 .card-home-page, .card-3-tile-dashboard {
   background-size: cover;
-  background-position: center;
+  background-position: center +30%;
   background-repeat: no-repeat;
   border-radius: var(--bs-border-radius-lg);
   transition: transform .3s ease-in-out;
 }
 
 .card-home-page {
-  height: 35vh;
+  height: 40vh;
 }
 .card-3-tile-dashboard {
   height: 70vh;
