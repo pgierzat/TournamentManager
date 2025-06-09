@@ -351,9 +351,6 @@ def send_friend_request(request):
 
     return redirect("core:friends")
 
-@login_required(login_url='core:login')
-def players_view(request):
-    return render(request, "core/players.html")
 
 @login_required(login_url='core:login')
 def tournaments_view(request):

@@ -13,6 +13,5 @@ urlpatterns = [
     path("profile/", views.profile_view, name="profile"),
     path("profile/<int:user_id>/", views.profile_view, name="profile_view"),
     path("friends/", views.friends_view, name="friends"),
-    path("players/", views.players_view, name="players"),
     path("send-friend-request/", views.send_friend_request, name="send_friend_request"),
 ]
