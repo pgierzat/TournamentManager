@@ -126,10 +126,10 @@
             <main>
                 <div class="container">
                     <div class="row justify-content-center">
-                        <div class="col-lg-10">
+                        <div class="col-lg-11">
                             <div class="card shadow-lg border-0 rounded-lg mt-5">
                                 <div class="card-header">
-                                    <h3 class="text-center font-weight-light my-4">Friends</h3>
+                                    <h3 class="text-center font-weight-light my-4">Player profile</h3>
                                 </div>
                                 <div class="card-body">
                                     <div class="row">
@@ -157,12 +157,11 @@
                                                             profile_user.last_name|first }}</span> -->
                                                     </div>
                                                     <h3 class="mb-0">{{ profile_user.get_full_name }}</h3>
-                                                    <div class="text-muted small">@{{ profile_user.username }}</div>
+                                                    <div class="text-muted small">@{{ player.nick }}</div>
 
                                                     <hr>
 
                                                     <div class="text-start">
-                                                        <p><strong>Nick:</strong> {{ player.nick }}</p>
                                                         <p><strong>Joined:</strong> {{ profile_user.date_joined|date:"F d, Y" }}</p>
                                                         {% if is_own_profile %}
                                                         <p><strong>Email:</strong> {{ profile_user.email }}</p>
@@ -176,20 +175,10 @@
                                                     {% endif %}
                                                 </div>
                                             </div>
-
-                                            <!-- Friend Request Section -->
-                                            {% if not is_own_profile and not is_friend %}
-                                            <div class="card mb-4">
-                                                <div class="card-header">
-                                                    <i class="fas fa-paper-plane me-1"></i>
-                                                    Send Friend Request
-                                                </div>
-                                            </div>
-                                            {% endif %}
                                         </div>
 
-                                        <!-- Middle Column - Stats & Disciplines -->
-                                        <div class="col-xl-4">
+                                        <!-- Right Column - Stats & Disciplines -->
+                                        <div class="col-xl-8">
                                             <!-- Player Stats Summary -->
                                             <div class="card mb-4">
                                                 <div class="card-header">
@@ -198,22 +187,38 @@
                                                 </div>
                                                 <div class="card-body">
                                                     <div class="row">
-                                                        <div class="col-6 text-center mb-4">
-                                                            <div class="h1 mb-0">{{ wins|default:"0" }}</div>
-                                                            <div class="small text-muted">Wins</div>
+                                                        <div class="row col-6">
+                                                            <!-- Numbers -->
+                                                            <div class="col-6 text-center mb-4">
+                                                                <div class="h1 mb-0">{{ wins|default:"0" }}</div>
+                                                                <div class="small text-muted">Wins</div>
+                                                            </div>
+                                                            <div class="col-6 text-center mb-4">
+                                                                <div class="h1 mb-0">{{ draws|default:"0" }}</div>
+                                                                <div class="small text-muted">Draws</div>
+                                                            </div>
+                                                            <div class="col-6 text-center mb-4">
+                                                                <div class="h1 mb-0">{{ losses|default:"0" }}</div>
+                                                                <div class="small text-muted">Losses</div>
+                                                            </div>
+                                                            <div class="col-6 text-center mb-4">
+                                                                <div class="h1 mb-0">{{ teams|default:"0" }}</div>
+                                                                <div class="small text-muted">Teams</div>
+                                                            </div>
+                                                            <div class="col-6 text-center mb-4">
+                                                                <div class="h1 mb-0">{{ games|default:"0" }}</div>
+                                                                <div class="small text-muted">Games</div>
+                                                            </div>
+                                                            <div class="col-6 text-center mb-4">
+                                                                <div class="h1 mb-0">{{ tournaments|default:"0" }}</div>
+                                                                <div class="small text-muted">Tournaments</div>
+                                                            </div>
                                                         </div>
-                                                        <div class="col-6 text-center mb-4">
-                                                            <div class="h1 mb-0">{{ losses|default:"0" }}</div>
-                                                            <div class="small text-muted">Losses</div>
+                                                        <div class="row col-6">
+                                                            <!-- Chart -->
+                                                            Put chart here
                                                         </div>
-                                                        <div class="col-6 text-center">
-                                                            <div class="h1 mb-0">{{ tournaments_played|default:"0" }}</div>
-                                                            <div class="small text-muted">Tournaments</div>
-                                                        </div>
-                                                        <div class="col-6 text-center">
-                                                            <div class="h1 mb-0">{{ win_percentage|default:"0" }}%</div>
-                                                            <div class="small text-muted">Win Rate</div>
-                                                        </div>
+                                                        
                                                     </div>
                                                 </div>
                                             </div>
@@ -275,10 +280,7 @@
                                                     {% endif %}
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        <!-- Right Column - Teams & Achievements -->
-                                        <div class="col-xl-4">
                                             <!-- Teams List -->
                                             <div class="card mb-4">
                                                 <div class="card-header">

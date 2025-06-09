@@ -477,7 +477,6 @@ def game_view(request, game_id=None):
 
     available_statistics = StatisticType.objects.filter(discipline=game.tournament.discipline).all()
 
-    print(game.result)
     context = {
         "game": game,
         "team1": game.team1.team,
@@ -489,7 +488,6 @@ def game_view(request, game_id=None):
         "depth": game.tournament.result_depth,
         "result": json.dumps(game.result)
     }
-    print(game.tournament.owner.id, account.player)
     if game.tournament.owner == account.player:
         return render(request, "game-editor.html", context)
     else:

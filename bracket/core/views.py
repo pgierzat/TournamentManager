@@ -4,8 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account, Game
-from core.models import FriendInvitation, Friend
+from core.models import FriendInvitation, Friend, TeamStateGame, Discipline
 from django.db.models import Q
+from core.services import game_result_for_team_player
 
 
 def index(request):
@@ -113,15 +114,33 @@ def profile_view(request, user_id=None):
         except Account.DoesNotExist:
             pass
 
+    # Statistics
+
+    games_played = TeamStateGame.objects.filter(team_player__player=player).all()
+    wins = 0
+    draws = 0
+    losses = 0
+    for game in games_played:
+        result = game_result_for_team_player(game.game, game.team_player)
+        print(result)
+        if result == 1:
+            wins += 1
+        elif result == 0:
+            draws += 1
+        else:
+            losses += 1
+    
     context = {
         "profile_user": profile_user,
         "account": account,
         "player": player,
         "is_own_profile": is_own_profile,
         "is_friend": is_friend,
+        "games": len(games_played),
+        "wins": wins,
+        "draws": draws,
+        "losses": losses
     }
-
-    played_games = Game.objects.filter()
 
     return render(request, "core/profile.html", context)
 
