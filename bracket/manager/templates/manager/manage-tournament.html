@@ -1,3 +1,4 @@
+{% load dict_extras %}
 {% load static %}
 
 <!DOCTYPE html>
@@ -262,10 +263,22 @@
                                                     {% endif %}
                                                 </span>
                                             </div>
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Teams:</span>
-                                                <span class="fw-bold">{{ tournament.tournamentteam_set.count }}/{{ tournament.size }}</span>
-                                            </div>
+                                            {% with teams=teams_by_tournament|get:tournament.id %}
+                                                <div class="mb-3">
+                                                    <div class="d-flex justify-content-between">
+                                                        <span class="text-muted">Teams:</span>
+                                                        <span class="fw-bold">{{ teams.count }}/{{ tournament.size }} teams</span>
+                                                    </div>
+                                                    <div class="progress mt-1" style="height: 5px;">
+                                                        <div class="progress-bar" role="progressbar"
+                                                            style="width: {% if tournament.size > 0 %}{% widthratio teams.count tournament.size 100 %}{% else %}0{% endif %}%;"
+                                                            aria-valuenow="{{ teams.count }}"
+                                                            aria-valuemin="0"
+                                                            aria-valuemax="{{ tournament.size }}">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% endwith %}
                                             <div class="progress mb-3">
                                                 <div class="progress-bar" role="progressbar"
                                                     style="width: {% if tournament.size > 0 %}{% widthratio tournament.tournamentteam_set.count tournament.size 100 %}{% else %}0{% endif %}%;"
