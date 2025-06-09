@@ -473,14 +473,24 @@ def edit_tournament_view(request, tournament_id):
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
 
-        messages.info(
-            request, "Tournament editing functionality will be implemented soon."
-        )
-        return redirect("manager:tournament-details", tournament_id=tournament_id)
+        # TODO Implement logice of editing here
+
+        #render page of editing
+        context = {
+            "tournament": tournament
+        }
+
+        return render(request, "manager/tournament-edit.html", context)
+
+        # messages.info(
+        #     request, "Tournament editing functionality will be implemented soon."
+        # )
+        # return redirect("manager:tournament-details", tournament_id=tournament_id)
 
     except Tournament.DoesNotExist:
         messages.error(request, "Tournament not found.")
         return redirect("manager:manage-tournament")
+
 
 
 @login_required(login_url="core:login")
