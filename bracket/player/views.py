@@ -526,11 +526,21 @@ def save_game_result(request, game_id):
     for state in team_state_game:
         state.delete()
     
-    team1_state_tournament = TeamStateTournament.objects.filter(team=game.team1).all()
-    team2_state_tournament = TeamStateTournament.objects.filter(team=game.team2).all()
+    
+    
+    team1_state_tournament = TeamStateTournament.objects.filter(tournament_team=game.team1).all()
+    team2_state_tournament = TeamStateTournament.objects.filter(tournament_team=game.team2).all()
 
+    print("team1", team1_state_tournament)
+    print("team2", team2_state_tournament)
     for state in chain(team1_state_tournament, team2_state_tournament):
-        pass
+        print(state)
+        TeamStateGame.objects.create(
+            game=game,
+            tournament_team=state.tournament_team,
+            team_player=state.team_player,
+            status=state.status
+        )
 
     return HttpResponse(status=200)
 
