@@ -118,12 +118,6 @@
             <main>
                 <div class="container-fluid px-4">
                     <h1 class="mt-4">Edit Tournament</h1>
-                    <ol class="breadcrumb mb-4">
-                        <li class="breadcrumb-item"><a href="{% url 'core:index' %}">Dashboard</a></li>
-                        <li class="breadcrumb-item"><a href="#">Tournaments</a></li>
-                        <li class="breadcrumb-item active">Edit Tournament</li>
-                    </ol>
-                    
                     <div class="row">
                         <div class="col-xl-8 col-lg-10">
                             <div class="card mb-4">
@@ -132,7 +126,7 @@
                                     Tournament Details
                                 </div>
                                 <div class="card-body">
-                                    <form method="post" enctype="multipart/form-data">
+                                    <form method="post" action="{% url 'manager:edit-tournament' tournament.id %}">
                                         {% csrf_token %}
                                         
                                         <div class="row mb-3">
@@ -175,13 +169,6 @@
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <div class="form-floating">
-                                                    <input class="form-control" id="maxParticipants" type="number" 
-                                                           name="max_participants" value="{{ tournament.max_participants }}" min="2" max="1000" />
-                                                    <label for="maxParticipants">Maximum Participants</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-floating">
                                                     <select class="form-select" id="status" name="status">
                                                         <option value="draft" {% if tournament.status == 'draft' %}selected{% endif %}>Draft</option>
                                                         <option value="open" {% if tournament.status == 'open' %}selected{% endif %}>Open for Registration</option>
@@ -210,32 +197,41 @@
                                                     <label for="teamSize">Team Size</label>
                                                 </div>
                                             </div>
+                                            <div class="col-md-6">
+                                                <div class="form-floating">
+                                                    <input class="form-control" id="benchSize" type="number"
+                                                           name="bench_size" value="{{ tournament.bench_size|default:'0' }}" min="0" max="50" />
+                                                    <label for="benchSize">Bench Size</label>
+                                                </div>
+                                            </div>
                                         </div>
                                         
                                         <div class="row mb-3">
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 mb-3">
                                                 <div class="form-check form-switch">
-                                                    <input class="form-check-input" type="checkbox" id="isPublic" 
-                                                           name="is_public" {% if tournament.is_public %}checked{% endif %} />
-                                                    <label class="form-check-label" for="isPublic">
-                                                        Public Tournament
-                                                    </label>
+                                                    <input class="form-check-input" type="checkbox" id="is_public"
+                                                        name="is_public" checked>
+                                                    <label class="form-check-label" for="is_public">Public Tournament</label>
                                                 </div>
+                                                <small class="text-muted">If unchecked, only invited teams can join</small>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 mb-3">
                                                 <div class="form-check form-switch">
-                                                    <input class="form-check-input" type="checkbox" id="allowTeams" 
-                                                           name="allow_teams" {% if tournament.allow_teams %}checked{% endif %} />
-                                                    <label class="form-check-label" for="allowTeams">
-                                                        Allow Team Participation
-                                                    </label>
+                                                    <input class="form-check-input" type="checkbox" id="allow_non_registered"
+                                                        name="allow_non_registered">
+                                                    <label class="form-check-label" for="allow_non_registered">Allow
+                                                        Non-Registered Players</label>
                                                 </div>
+                                                <small class="text-muted">Team captains can add players who don't have
+                                                    accounts</small>
                                             </div>
                                         </div>
                                         
                                         <div class="mt-4 mb-0">
                                             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                                                <a href="#" class="btn btn-secondary me-md-2">Cancel</a>
+                                                <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-secondary me-md-2">
+                                                    Cancel
+                                                </a>
                                                 <button class="btn btn-warning me-md-2" type="button" data-bs-toggle="modal" data-bs-target="#deleteModal">
                                                     <i class="fas fa-trash"></i> Delete Tournament
                                                 </button>
@@ -257,16 +253,8 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="mb-3">
-                                        <small class="text-muted">Created:</small><br>
-                                        <strong>{{ tournament.created_at|date:"M d, Y g:i A" }}</strong>
-                                    </div>
-                                    <div class="mb-3">
-                                        <small class="text-muted">Last Updated:</small><br>
-                                        <strong>{{ tournament.updated_at|date:"M d, Y g:i A" }}</strong>
-                                    </div>
-                                    <div class="mb-3">
-                                        <small class="text-muted">Current Participants:</small><br>
-                                        <strong>{{ tournament.participants.count }}</strong>
+                                        <small class="text-muted">Name:</small><br>
+                                        <strong>{{ tournament.name }}</strong>
                                     </div>
                                     <div class="mb-3">
                                         <small class="text-muted">Tournament ID:</small><br>

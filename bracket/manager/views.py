@@ -465,6 +465,7 @@ def cancel_tournament_view(request, tournament_id):
         return redirect("manager:manage-tournament")
 
 
+
 @login_required(login_url="core:login")
 def edit_tournament_view(request, tournament_id):
     try:
@@ -472,24 +473,42 @@ def edit_tournament_view(request, tournament_id):
         if tournament.owner.nick != request.user.username:
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
-
-        # TODO Implement logice of editing here
-
-        #render page of editing
-        context = {
-            "tournament": tournament
-        }
-
-        return render(request, "manager/tournament-edit.html", context)
-
-        # messages.info(
-        #     request, "Tournament editing functionality will be implemented soon."
-        # )
-        # return redirect("manager:tournament-details", tournament_id=tournament_id)
-
     except Tournament.DoesNotExist:
         messages.error(request, "Tournament not found.")
         return redirect("manager:manage-tournament")
+
+    context = {
+        "tournament": tournament
+    }
+
+    if request.method == "POST":
+        try:
+            new_name = request.POST.get("name")
+            new_description = request.POST.get("description")
+
+
+            if new_name is not None: tournament.name = new_name 
+            if new_description is not None: tournament.description = new_description 
+            
+
+
+
+            tournament.save()
+
+            messages.info(request, "The changes saved successfuly")        
+
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+
+            messages.error(request, "Error occoured while trying to save the edited data")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+
+    return render(request, "manager/tournament-edit.html", context)
+
 
 
 
