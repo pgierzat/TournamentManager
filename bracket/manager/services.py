@@ -1,4 +1,4 @@
-from core.models import Game, TournamentTeam, Tournament
+from core.models import Game, TournamentTeam, Tournament, TeamStateTournament
 from datetime import datetime
 from django.utils import timezone
 
@@ -94,3 +94,24 @@ def generate_matches_league(tournament):
                 left += 1
                 right = left + 1
     return games
+
+def generate_team_states_tournament(tournament, tournament_team, team_players):
+    starting = tournament.starting_size
+    bench = tournament.bench_size
+    
+    for player in team_players:
+        if starting:
+            status = "starting"
+            starting -= 1
+        elif bench:
+            status = "bench"
+            bench -=1
+        else:
+            status = "out"
+
+        TeamStateTournament.objects.create(
+            tournament=tournament,
+            tournament_team=tournament_team,
+            team_player=player,
+            status=status
+        )

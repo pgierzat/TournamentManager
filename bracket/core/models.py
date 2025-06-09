@@ -407,7 +407,7 @@ class TeamStateGame(models.Model):
     game = models.ForeignKey(
         Game, on_delete=models.CASCADE, related_name="team_states", db_column="idGame"
     )
-    team = models.ForeignKey(
+    tournament_team = models.ForeignKey(
         TournamentTeam,
         on_delete=models.CASCADE,
         related_name="game_states",
@@ -426,8 +426,12 @@ class TeamStateGame(models.Model):
 
 
 class TeamStateTournament(models.Model):
+    STATUS_CHOICES = [
+        ("starting", "Starting"),
+        ("bench", "Bench"),
+        ("out", "Out"),
+    ]
     id = models.AutoField(primary_key=True, db_column="idTeamStateTournaments")
-    status = models.CharField(max_length=10, db_column="status")
     team_player = models.ForeignKey(
         TeamPlayer,
         on_delete=models.CASCADE,
@@ -440,7 +444,19 @@ class TeamStateTournament(models.Model):
         related_name="team_states",
         db_column="idTournamentTeam",
     )
-
+    tournament = models.ForeignKey(
+        Tournament,
+        on_delete=models.CASCADE,
+        related_name="tournamnet",
+        db_column="idTournament",
+    )
+    status = models.CharField(
+        max_length=20,
+        db_column="status",
+        choices=STATUS_CHOICES,
+        default="out",
+    )
+    
     class Meta:
         db_table = "team_state_tournaments"
         unique_together = (("team_player", "tournament_team"),)

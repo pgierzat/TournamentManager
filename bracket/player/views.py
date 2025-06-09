@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic, Tournament
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic, Tournament, TeamStateGame, TeamStateTournament
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
@@ -505,7 +505,6 @@ def save_game_result(request, game_id):
         return HttpResponse(status=404)
         
     result = json.loads(request.POST.get('result'))
-    print(result)
     if not (result and validate_result_format(result, game.tournament.result_depth)):
         messages.error(request, "Failed to save result")
         return HttpResponse(status=400)
@@ -521,6 +520,17 @@ def save_game_result(request, game_id):
     game.save()
 
     messages.success(request, "Result saved")
+
+    # Copy TeamTournamentStatus, if changing TeamStateGame inmplemented change here
+    team_state_game = TeamStateGame.objects.filter(game=game).all()
+    for state in team_state_game:
+        state.delete()
+    
+    team1_state_tournament = TeamStateTournament.objects.filter(team=game.team1).all()
+    team2_state_tournament = TeamStateTournament.objects.filter(team=game.team2).all()
+
+    for state in chain(team1_state_tournament, team2_state_tournament):
+        pass
 
     return HttpResponse(status=200)
 

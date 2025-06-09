@@ -3,7 +3,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
-from core.models import Player, Account
+from core.models import Player, Account, Game
 from core.models import FriendInvitation, Friend
 from django.db.models import Q
 
@@ -120,6 +120,8 @@ def profile_view(request, user_id=None):
         "is_own_profile": is_own_profile,
         "is_friend": is_friend,
     }
+
+    played_games = Game.objects.filter()
 
     return render(request, "core/profile.html", context)
 
