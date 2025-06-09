@@ -128,7 +128,6 @@ def join_tournament_view(request):
             messages.error(request, f"Error joining tournament: {str(e)}")
 
         return redirect("manager:join-tournament")
-    print(tournaments)
 
     context = {
         "tournaments": tournaments,
