@@ -1,492 +1,357 @@
+{% extends "base.html" %}
 {% load static %}
 
-<!DOCTYPE html>
-<html lang="en">
+{% block title %}Manage Tournaments - Tournament Bracket{% endblock %}
 
-<head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="" />
-    <meta name="author" content="" />
-    <title>Manage Tournaments - Tournament Bracket</title>
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
-    <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
-    <style>
-        .tournament-card {
-            transition: transform 0.2s;
-            height: 100%;
-        }
+{% block page_title %}Manage Tournaments{% endblock %}
 
-        .tournament-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.12), 0 4px 8px rgba(0,0,0,0.06);
-        }
+{% block extra_css %}
+<style>
+    .tournament-card {
+        transition: transform 0.2s;
+        height: 100%;
+    }
 
-        .tournament-card .badge {
-            font-size: 0.7rem;
-        }
+    .tournament-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.12), 0 4px 8px rgba(0,0,0,0.06);
+    }
 
-        .status-indicator {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 5px;
-        }
+    .tournament-card .badge {
+        font-size: 0.7rem;
+    }
 
-        .status-registration {
-            background-color: #ffc107;
-        }
+    .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
 
-        .status-scheduled {
-            background-color: #0dcaf0;
-        }
+    .status-registration {
+        background-color: #ffc107;
+    }
 
-        .status-ongoing {
-            background-color: #198754;
-        }
+    .status-scheduled {
+        background-color: #0dcaf0;
+    }
 
-        .status-completed {
-            background-color: #6c757d;
-        }
+    .status-ongoing {
+        background-color: #198754;
+    }
 
-        .status-cancelled {
-            background-color: #dc3545;
-        }
+    .status-completed {
+        background-color: #6c757d;
+    }
 
-        .progress {
-            height: 5px;
-        }
+    .status-cancelled {
+        background-color: #dc3545;
+    }
 
-        .tab-content {
-            border-left: 1px solid #dee2e6;
-            border-right: 1px solid #dee2e6;
-            border-bottom: 1px solid #dee2e6;
-            padding: 20px;
-            border-radius: 0 0 5px 5px;
-            background-color: #ffffff;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-            margin-bottom: 20px;
-        }
-    </style>
-</head>
+    .progress {
+        height: 5px;
+    }
 
-<body class="sb-nav-fixed">
-    <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
-        <!-- Navbar Brand-->
-        <a class="navbar-brand ps-3" href="{% url 'core:index' %}">Bracket</a>
-        <!-- Sidebar Toggle-->
-        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0" id="sidebarToggle" href="#!"><i
-                class="fas fa-bars"></i></button>
-        <!-- Navbar Search-->
-        <div class="d-none d-md-block w-100 text-center text-white fs-3">Manage Tournaments</div>
-        <!-- Navbar-->
-        <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4">
-            {% if user.is_authenticated %}
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown"
-                    aria-expanded="false"><i class="fas fa-user fa-fw"></i></a>
-                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-                    <li><a class="dropdown-item" href="{% url 'core:profile' %}">Profile</a></li>
-                    <li>
-                        <hr class="dropdown-divider" />
-                    </li>
-                    <li><a class="dropdown-item" href="{% url 'core:logout' %}">Logout</a></li>
-                </ul>
-            </li>
-            {% else %}
-            <li class="nav-item">
-                <a class="nav-link" href="{% url 'core:login' %}">
-                    <i class="fas fa-sign-in-alt fa-fw"></i> Login
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="{% url 'core:register' %}">
-                    <i class="fas fa-user-plus fa-fw"></i> Register
-                </a>
-            </li>
+    .tab-content {
+        border-left: 1px solid #dee2e6;
+        border-right: 1px solid #dee2e6;
+        border-bottom: 1px solid #dee2e6;
+        padding: 20px;
+        border-radius: 0 0 5px 5px;
+        background-color: #ffffff;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">My Tournaments</h1>
+
+<!-- Tournament Navigation Tabs -->
+<ul class="nav nav-tabs" id="tournamentTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="owned-tab" data-bs-toggle="tab" data-bs-target="#owned" type="button"
+            role="tab" aria-controls="owned" aria-selected="true">
+            <i class="fas fa-crown me-1"></i> My Tournaments
+            {% if owned_tournaments %}
+            <span class="badge bg-primary rounded-pill ms-1">{{ owned_tournaments|length }}</span>
             {% endif %}
-        </ul>
-    </nav>
-    <div id="layoutSidenav">
-        <div id="layoutSidenav_nav">
-            <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
-                <div class="sb-sidenav-menu">
-                    <div class="nav">
-                        {% if user.is_authenticated %}
-                        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
-                            data-bs-target="#collapseTournaments" aria-expanded="false"
-                            aria-controls="collapseTournaments">
-                            <div class="sb-nav-link-icon"><i class="fas fa-trophy"></i></div>
-                            Tournaments
-                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
-                        </a>
-                        <div class="collapse" id="collapseTournaments" aria-labelledby="headingOne"
-                            data-bs-parent="#sidenavAccordion">
-                            <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link" href="{% url 'manager:create-tournament' %}">Create</a>
-                                <a class="nav-link" href="{% url 'manager:join-tournament' %}">Join</a>
-                                <a class="nav-link" href="{% url 'manager:manage-tournament' %}">Manage</a>
-                            </nav>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="participating-tab" data-bs-toggle="tab" data-bs-target="#participating" type="button"
+            role="tab" aria-controls="participating" aria-selected="false">
+            <i class="fas fa-gamepad me-1"></i> Participating
+            {% if participating_tournaments %}
+            <span class="badge bg-primary rounded-pill ms-1">{{ participating_tournaments|length }}</span>
+            {% endif %}
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button"
+            role="tab" aria-controls="completed" aria-selected="false">
+            <i class="fas fa-flag-checkered me-1"></i> Completed
+            {% if completed_tournaments %}
+            <span class="badge bg-secondary rounded-pill ms-1">{{ completed_tournaments|length }}</span>
+            {% endif %}
+        </button>
+    </li>
+</ul>
+
+<!-- Tournament Tab Content -->
+<div class="tab-content" id="tournamentTabsContent">
+    <!-- Owned Tournaments Tab -->
+    <div class="tab-pane fade show active" id="owned" role="tabpanel" aria-labelledby="owned-tab">
+        {% if owned_tournaments %}
+        <div class="row">
+            {% for tournament in owned_tournaments %}
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card tournament-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <span class="status-indicator status-{{ tournament.status }}"></span>
+                            {{ tournament.name }}
+                        </h5>
+                        <span class="badge {% if tournament.tournament_mode == 'bracket' %}bg-primary{% elif tournament.tournament_mode == 'bracket_groups' %}bg-info{% elif tournament.tournament_mode == 'league' %}bg-success{% endif %}">
+                            {% if tournament.tournament_mode == 'bracket' %}
+                            Single Elimination
+                            {% elif tournament.tournament_mode == 'bracket_groups' %}
+                            Group Stage
+                            {% elif tournament.tournament_mode == 'league' %}
+                            League
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Discipline:</span>
+                            <span class="fw-bold">{{ tournament.discipline.name }}</span>
                         </div>
-                        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseTeams"
-                            aria-expanded="false" aria-controls="collapseTeams">
-                            <div class="sb-nav-link-icon"><i class="fas fa-users"></i></div>
-                            Teams
-                            <div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
-                        </a>
-                        <div class="collapse" id="collapseTeams" aria-labelledby="headingTwo"
-                            data-bs-parent="#sidenavAccordion">
-                            <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link" href="{% url 'player:create_team' %}">Create</a>
-                                <a class="nav-link" href="{% url 'player:join_team' %}">Join</a>
-                                <a class="nav-link" href="{% url 'player:my_teams' %}">Manage</a>
-                            </nav>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Status:</span>
+                            <span class="fw-bold">
+                                {% if tournament.status == 'registration' %}
+                                <span class="text-warning">Registration Open</span>
+                                {% elif tournament.status == 'scheduled' %}
+                                <span class="text-info">Scheduled</span>
+                                {% elif tournament.status == 'ongoing' %}
+                                <span class="text-success">In Progress</span>
+                                {% elif tournament.status == 'completed' %}
+                                <span class="text-secondary">Completed</span>
+                                {% elif tournament.status == 'cancelled' %}
+                                <span class="text-danger">Cancelled</span>
+                                {% endif %}
+                            </span>
                         </div>
-                        <a class="nav-link" href="{% url 'core:profile' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
-                            My profile
-                        </a>
-                        <a class="nav-link" href="{% url 'core:friends' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-user-friends"></i></div>
-                            Friends
-                        </a>
-                        {% else %}
-                        <a class="nav-link" href="{% url 'core:login' %}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-sign-in-alt"></i></div>
-                            Login to access features
-                        </a>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Teams:</span>
+                            <span class="fw-bold">{{ tournament.tournamentteam_set.count }}/{{ tournament.size }}</span>
+                        </div>
+                        <div class="progress mb-3">
+                            <div class="progress-bar" role="progressbar"
+                                style="width: {% if tournament.size > 0 %}{% widthratio tournament.tournamentteam_set.count tournament.size 100 %}{% else %}0{% endif %}%;"
+                                aria-valuenow="{{ tournament.tournamentteam_set.count }}" aria-valuemin="0"
+                                aria-valuemax="{{ tournament.size }}">
+                            </div>
+                        </div>
+                        {% if tournament.description %}
+                        <p class="card-text small mb-3">{{ tournament.description|truncatechars:100 }}</p>
+                        {% endif %}
+                        {% if tournament.start_date %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Start Date:</span>
+                            <span>{{ tournament.start_date|date:"M d, Y" }}</span>
+                        </div>
+                        {% endif %}
+                        {% if tournament.registration_deadline %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Registration Deadline:</span>
+                            <span>{{ tournament.registration_deadline|date:"M d, Y" }}</span>
+                        </div>
                         {% endif %}
                     </div>
-                </div>
-                <div class="sb-sidenav-footer">
-                    <div class="small">Logged in as:</div>
-                    {% if user.is_authenticated %}
-                    {{ user.username }}
-                    {% else %}
-                    Guest
-                    {% endif %}
-                </div>
-            </nav>
-        </div>
-        <div id="layoutSidenav_content">
-            <main>
-                <div class="container-fluid px-4">
-                    {% if messages %}
-                    {% for message in messages %}
-                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show mt-3"
-                        role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                    {% endfor %}
-                    {% endif %}
-
-                    <h1 class="mt-4">My Tournaments</h1>
-
-                    <!-- Tournament Navigation Tabs -->
-                    <ul class="nav nav-tabs" id="tournamentTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="owned-tab" data-bs-toggle="tab" data-bs-target="#owned" type="button"
-                                role="tab" aria-controls="owned" aria-selected="true">
-                                <i class="fas fa-crown me-1"></i> My Tournaments
-                                {% if owned_tournaments %}
-                                <span class="badge bg-primary rounded-pill ms-1">{{ owned_tournaments|length }}</span>
-                                {% endif %}
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="participating-tab" data-bs-toggle="tab" data-bs-target="#participating" type="button"
-                                role="tab" aria-controls="participating" aria-selected="false">
-                                <i class="fas fa-gamepad me-1"></i> Participating
-                                {% if participating_tournaments %}
-                                <span class="badge bg-primary rounded-pill ms-1">{{ participating_tournaments|length }}</span>
-                                {% endif %}
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button"
-                                role="tab" aria-controls="completed" aria-selected="false">
-                                <i class="fas fa-flag-checkered me-1"></i> Completed
-                                {% if completed_tournaments %}
-                                <span class="badge bg-secondary rounded-pill ms-1">{{ completed_tournaments|length }}</span>
-                                {% endif %}
-                            </button>
-                        </li>
-                    </ul>
-
-                    <!-- Tournament Tab Content -->
-                    <div class="tab-content" id="tournamentTabsContent">
-                        <!-- Owned Tournaments Tab -->
-                        <div class="tab-pane fade show active" id="owned" role="tabpanel" aria-labelledby="owned-tab">
-                            {% if owned_tournaments %}
-                            <div class="row">
-                                {% for tournament in owned_tournaments %}
-                                <div class="col-xl-4 col-md-6 mb-4">
-                                    <div class="card tournament-card h-100">
-                                        <div class="card-header d-flex justify-content-between align-items-center">
-                                            <h5 class="mb-0">
-                                                <span class="status-indicator status-{{ tournament.status }}"></span>
-                                                {{ tournament.name }}
-                                            </h5>
-                                            <span class="badge {% if tournament.tournament_mode == 'bracket' %}bg-primary{% elif tournament.tournament_mode == 'bracket_groups' %}bg-info{% elif tournament.tournament_mode == 'league' %}bg-success{% endif %}">
-                                                {% if tournament.tournament_mode == 'bracket' %}
-                                                Single Elimination
-                                                {% elif tournament.tournament_mode == 'bracket_groups' %}
-                                                Group Stage
-                                                {% elif tournament.tournament_mode == 'league' %}
-                                                League
-                                                {% endif %}
-                                            </span>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Discipline:</span>
-                                                <span class="fw-bold">{{ tournament.discipline.name }}</span>
-                                            </div>
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Status:</span>
-                                                <span class="fw-bold">
-                                                    {% if tournament.status == 'registration' %}
-                                                    <span class="text-warning">Registration Open</span>
-                                                    {% elif tournament.status == 'scheduled' %}
-                                                    <span class="text-info">Scheduled</span>
-                                                    {% elif tournament.status == 'ongoing' %}
-                                                    <span class="text-success">In Progress</span>
-                                                    {% elif tournament.status == 'completed' %}
-                                                    <span class="text-secondary">Completed</span>
-                                                    {% elif tournament.status == 'cancelled' %}
-                                                    <span class="text-danger">Cancelled</span>
-                                                    {% endif %}
-                                                </span>
-                                            </div>
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Teams:</span>
-                                                <span class="fw-bold">{{ tournament.tournamentteam_set.count }}/{{ tournament.size }}</span>
-                                            </div>
-                                            <div class="progress mb-3">
-                                                <div class="progress-bar" role="progressbar"
-                                                    style="width: {% if tournament.size > 0 %}{% widthratio tournament.tournamentteam_set.count tournament.size 100 %}{% else %}0{% endif %}%;"
-                                                    aria-valuenow="{{ tournament.tournamentteam_set.count }}" aria-valuemin="0"
-                                                    aria-valuemax="{{ tournament.size }}">
-                                                </div>
-                                            </div>
-                                            {% if tournament.description %}
-                                            <p class="card-text small mb-3">{{ tournament.description|truncatechars:100 }}</p>
-                                            {% endif %}
-                                            {% if tournament.start_date %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Start Date:</span>
-                                                <span>{{ tournament.start_date|date:"M d, Y" }}</span>
-                                            </div>
-                                            {% endif %}
-                                            {% if tournament.registration_deadline %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Registration Deadline:</span>
-                                                <span>{{ tournament.registration_deadline|date:"M d, Y" }}</span>
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="card-footer bg-transparent border-top-0">
-                                            <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-primary w-100">
-                                                <i class="fas fa-trophy me-1"></i> Manage Tournament
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            {% else %}
-                            <div class="alert alert-info mt-3">
-                                <i class="fas fa-info-circle me-2"></i>
-                                You haven't created any tournaments yet.
-                                <a href="{% url 'manager:create-tournament' %}" class="alert-link">Create a tournament</a> to see it here.
-                            </div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Participating Tournaments Tab -->
-                        <div class="tab-pane fade" id="participating" role="tabpanel" aria-labelledby="participating-tab">
-                            {% if participating_tournaments %}
-                            <div class="row">
-                                {% for tournament in participating_tournaments %}
-                                <div class="col-xl-4 col-md-6 mb-4">
-                                    <div class="card tournament-card h-100">
-                                        <div class="card-header d-flex justify-content-between align-items-center">
-                                            <h5 class="mb-0">
-                                                <span class="status-indicator status-{{ tournament.status }}"></span>
-                                                {{ tournament.name }}
-                                            </h5>
-                                            <span class="badge {% if tournament.tournament_mode == 'bracket' %}bg-primary{% elif tournament.tournament_mode == 'bracket_groups' %}bg-info{% elif tournament.tournament_mode == 'league' %}bg-success{% endif %}">
-                                                {% if tournament.tournament_mode == 'bracket' %}
-                                                Single Elimination
-                                                {% elif tournament.tournament_mode == 'bracket_groups' %}
-                                                Group Stage
-                                                {% elif tournament.tournament_mode == 'league' %}
-                                                League
-                                                {% endif %}
-                                            </span>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Discipline:</span>
-                                                <span class="fw-bold">{{ tournament.discipline.name }}</span>
-                                            </div>
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Status:</span>
-                                                <span class="fw-bold">
-                                                    {% if tournament.status == 'registration' %}
-                                                    <span class="text-warning">Registration Open</span>
-                                                    {% elif tournament.status == 'scheduled' %}
-                                                    <span class="text-info">Scheduled</span>
-                                                    {% elif tournament.status == 'ongoing' %}
-                                                    <span class="text-success">In Progress</span>
-                                                    {% elif tournament.status == 'completed' %}
-                                                    <span class="text-secondary">Completed</span>
-                                                    {% elif tournament.status == 'cancelled' %}
-                                                    <span class="text-danger">Cancelled</span>
-                                                    {% endif %}
-                                                </span>
-                                            </div>
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">My Team:</span>
-                                                <span class="fw-bold">{{ tournament.my_team.name }}</span>
-                                            </div>
-                                            {% if tournament.description %}
-                                            <p class="card-text small mb-3">{{ tournament.description|truncatechars:100 }}</p>
-                                            {% endif %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Organizer:</span>
-                                                <span>{{ tournament.owner.username }}</span>
-                                            </div>
-                                            {% if tournament.start_date %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Start Date:</span>
-                                                <span>{{ tournament.start_date|date:"M d, Y" }}</span>
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="card-footer bg-transparent border-top-0">
-                                            <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-primary w-100">
-                                                <i class="fas fa-eye me-1"></i> View Tournament
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            {% else %}
-                            <div class="alert alert-info mt-3">
-                                <i class="fas fa-info-circle me-2"></i>
-                                You're not participating in any active tournaments.
-                                <a href="{% url 'manager:join-tournament' %}" class="alert-link">Join a tournament</a> to see it here.
-                            </div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Completed Tournaments Tab -->
-                        <div class="tab-pane fade" id="completed" role="tabpanel" aria-labelledby="completed-tab">
-                            {% if completed_tournaments %}
-                            <div class="row">
-                                {% for tournament in completed_tournaments %}
-                                <div class="col-xl-4 col-md-6 mb-4">
-                                    <div class="card tournament-card h-100">
-                                        <div class="card-header d-flex justify-content-between align-items-center">
-                                            <h5 class="mb-0">
-                                                <span class="status-indicator status-{{ tournament.status }}"></span>
-                                                {{ tournament.name }}
-                                            </h5>
-                                            <span class="badge {% if tournament.tournament_mode == 'bracket' %}bg-primary{% elif tournament.tournament_mode == 'bracket_groups' %}bg-info{% elif tournament.tournament_mode == 'league' %}bg-success{% endif %}">
-                                                {% if tournament.tournament_mode == 'bracket' %}
-                                                Single Elimination
-                                                {% elif tournament.tournament_mode == 'bracket_groups' %}
-                                                Group Stage
-                                                {% elif tournament.tournament_mode == 'league' %}
-                                                League
-                                                {% endif %}
-                                            </span>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Discipline:</span>
-                                                <span class="fw-bold">{{ tournament.discipline.name }}</span>
-                                            </div>
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Role:</span>
-                                                <span class="fw-bold">
-                                                    {% if tournament in owned_tournaments %}
-                                                    <span class="badge bg-warning">Organizer</span>
-                                                    {% else %}
-                                                    <span class="badge bg-info">Participant</span>
-                                                    {% endif %}
-                                                </span>
-                                            </div>
-                                            {% if tournament not in owned_tournaments %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">My Team:</span>
-                                                <span class="fw-bold">{{ tournament.my_team.name }}</span>
-                                            </div>
-                                            {% endif %}
-                                            {% if tournament.structure.winner %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Winner:</span>
-                                                <span class="fw-bold text-success">{{ tournament.structure.winner.name }}</span>
-                                            </div>
-                                            {% endif %}
-                                            {% if tournament.end_date %}
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-muted">Completed:</span>
-                                                <span>{{ tournament.end_date|date:"M d, Y" }}</span>
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="card-footer bg-transparent border-top-0">
-                                            <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-secondary w-100">
-                                                <i class="fas fa-history me-1"></i> View Results
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            {% else %}
-                            <div class="alert alert-info mt-3">
-                                <i class="fas fa-info-circle me-2"></i>
-                                You don't have any completed tournaments yet.
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Create Tournament Button -->
-                    <div class="text-center mt-4 mb-4">
-                        <a href="{% url 'manager:create-tournament' %}" class="btn btn-primary btn-lg">
-                            <i class="fas fa-plus-circle me-2"></i>Create New Tournament
+                    <div class="card-footer bg-transparent border-top-0">
+                        <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-primary w-100">
+                            <i class="fas fa-trophy me-1"></i> Manage Tournament
                         </a>
                     </div>
                 </div>
-            </main>
-            <footer class="py-4">
-                <div class="container-fluid px-4">
-                    <div class="d-flex align-items-center justify-content-between small text-white">
-                        <div>Copyright &copy; Tournament Bracket 2023</div>
-                        <div>
-                            <a href="#" class="link-footer">Privacy Policy</a>
-                            &middot;
-                            <a href="#" class="link-footer">Terms &amp; Conditions</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle me-2"></i>
+            You haven't created any tournaments yet.
+            <a href="{% url 'manager:create-tournament' %}" class="alert-link">Create a tournament</a> to see it here.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Participating Tournaments Tab -->
+    <div class="tab-pane fade" id="participating" role="tabpanel" aria-labelledby="participating-tab">
+        {% if participating_tournaments %}
+        <div class="row">
+            {% for tournament in participating_tournaments %}
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card tournament-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <span class="status-indicator status-{{ tournament.status }}"></span>
+                            {{ tournament.name }}
+                        </h5>
+                        <span class="badge {% if tournament.tournament_mode == 'bracket' %}bg-primary{% elif tournament.tournament_mode == 'bracket_groups' %}bg-info{% elif tournament.tournament_mode == 'league' %}bg-success{% endif %}">
+                            {% if tournament.tournament_mode == 'bracket' %}
+                            Single Elimination
+                            {% elif tournament.tournament_mode == 'bracket_groups' %}
+                            Group Stage
+                            {% elif tournament.tournament_mode == 'league' %}
+                            League
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Discipline:</span>
+                            <span class="fw-bold">{{ tournament.discipline.name }}</span>
                         </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Status:</span>
+                            <span class="fw-bold">
+                                {% if tournament.status == 'registration' %}
+                                <span class="text-warning">Registration Open</span>
+                                {% elif tournament.status == 'scheduled' %}
+                                <span class="text-info">Scheduled</span>
+                                {% elif tournament.status == 'ongoing' %}
+                                <span class="text-success">In Progress</span>
+                                {% elif tournament.status == 'completed' %}
+                                <span class="text-secondary">Completed</span>
+                                {% elif tournament.status == 'cancelled' %}
+                                <span class="text-danger">Cancelled</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">My Team:</span>
+                            <span class="fw-bold">{{ tournament.my_team.name }}</span>
+                        </div>
+                        {% if tournament.description %}
+                        <p class="card-text small mb-3">{{ tournament.description|truncatechars:100 }}</p>
+                        {% endif %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Organizer:</span>
+                            <span>{{ tournament.owner.username }}</span>
+                        </div>
+                        {% if tournament.start_date %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Start Date:</span>
+                            <span>{{ tournament.start_date|date:"M d, Y" }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-primary w-100">
+                            <i class="fas fa-eye me-1"></i> View Tournament
+                        </a>
                     </div>
                 </div>
-            </footer>
+            </div>
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle me-2"></i>
+            You're not participating in any active tournaments.
+            <a href="{% url 'manager:join-tournament' %}" class="alert-link">Join a tournament</a> to see it here.
+        </div>
+        {% endif %}
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
-        crossorigin="anonymous"></script>
-    <script src="{% static 'js/scripts.js' %}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
-        crossorigin="anonymous"></script>
-</body>
 
-</html>
+    <!-- Completed Tournaments Tab -->
+    <div class="tab-pane fade" id="completed" role="tabpanel" aria-labelledby="completed-tab">
+        {% if completed_tournaments %}
+        <div class="row">
+            {% for tournament in completed_tournaments %}
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card tournament-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <span class="status-indicator status-{{ tournament.status }}"></span>
+                            {{ tournament.name }}
+                        </h5>
+                        <span class="badge {% if tournament.tournament_mode == 'bracket' %}bg-primary{% elif tournament.tournament_mode == 'bracket_groups' %}bg-info{% elif tournament.tournament_mode == 'league' %}bg-success{% endif %}">
+                            {% if tournament.tournament_mode == 'bracket' %}
+                            Single Elimination
+                            {% elif tournament.tournament_mode == 'bracket_groups' %}
+                            Group Stage
+                            {% elif tournament.tournament_mode == 'league' %}
+                            League
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Discipline:</span>
+                            <span class="fw-bold">{{ tournament.discipline.name }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Role:</span>
+                            <span class="fw-bold">
+                                {% if tournament in owned_tournaments %}
+                                <span class="badge bg-warning">Organizer</span>
+                                {% else %}
+                                <span class="badge bg-info">Participant</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% if tournament not in owned_tournaments %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">My Team:</span>
+                            <span class="fw-bold">{{ tournament.my_team.name }}</span>
+                        </div>
+                        {% endif %}
+                        {% if tournament.structure.winner %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Winner:</span>
+                            <span class="fw-bold text-success">{{ tournament.structure.winner.name }}</span>
+                        </div>
+                        {% endif %}
+                        {% if tournament.end_date %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Completed:</span>
+                            <span>{{ tournament.end_date|date:"M d, Y" }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-secondary w-100">
+                            <i class="fas fa-history me-1"></i> View Results
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle me-2"></i>
+            You don't have any completed tournaments yet.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Create Tournament Button -->
+<div class="text-center mt-4 mb-4">
+    <a href="{% url 'manager:create-tournament' %}" class="btn btn-primary btn-lg">
+        <i class="fas fa-plus-circle me-2"></i>Create New Tournament
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
+    crossorigin="anonymous"></script>
+{% endblock %}
