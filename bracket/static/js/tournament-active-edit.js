@@ -3,12 +3,13 @@ function updateTournamentDisplay() {
     if (tournamentStatus === "completed" || tournamentStatus === "ongoing") {
         console.log("active")
         document.querySelectorAll('[data-hide-active="true"]').forEach(el => {
-            el.hidden = true;
-            console.log(el)
+            console.log(el);
+            el.classList.add('d-none');
+            console.log(el.classList);
         });
     } else {
         document.querySelectorAll('[data-hide-active="true"]').forEach(el => {
-            el.classList.remove('hidden');
+            el.classList.remove('d-none');
         });
     }
 }
