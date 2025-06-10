@@ -556,6 +556,9 @@ def manage_tournament_view(request):
     user_player = user_account.player if user_account else None
 
     owned_tournaments = Tournament.objects.filter(owner=user_player)
+    teams_by_tournament = {
+    tournament.id: TournamentTeam.objects.filter(tournament=tournament)
+    for tournament in owned_tournaments}
 
     player_teams = TeamPlayer.objects.filter(player=user_player).values_list(
         "team", flat=True
@@ -594,6 +597,7 @@ def manage_tournament_view(request):
         "owned_tournaments": owned_tournaments,
         "participating_tournaments": participating_tournaments,
         "completed_tournaments": completed_tournaments,
+        "teams_by_tournament": teams_by_tournament,
         "tournament_teams": tournament_teams,
     }
 
