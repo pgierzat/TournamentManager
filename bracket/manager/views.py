@@ -11,12 +11,13 @@ from core.models import (
     Player,
     Game,
 )
+from django.db import models
 from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
 from django.db.models import Q
-from manager.services import generate_matches_bracket, generate_matches_league
+from manager.services import generate_matches_bracket, generate_matches_league, generate_from_winners_bracket
 
 # Create your views here.
 
@@ -173,7 +174,7 @@ def create_ladder_view(request):
                 description=description,
                 tournament_mode="bracket",
                 size=size,
-                score_depth=score_depth,
+                result_depth=score_depth,
                 starting_size=start_size,
                 bench_size=bench_size,
                 start_date=start_date if start_date else None,
@@ -228,7 +229,7 @@ def create_laddergroups_view(request):
                 size=size,
                 group_count=group_count,
                 teams_advancing=teams_advancing,
-                score_depth=score_depth,
+                result_depth=score_depth,
                 starting_size=start_size,
                 bench_size=bench_size,
                 start_date=start_date if start_date else None,
@@ -285,7 +286,7 @@ def create_league_view(request):
                 points_win=points_win,
                 points_draw=points_draw,
                 points_loss=points_loss,
-                score_depth=score_depth,
+                result_depth=score_depth,
                 starting_size=start_size,
                 bench_size=bench_size,
                 start_date=start_date if start_date else None,
@@ -320,11 +321,9 @@ def tournament_details_view(request, tournament_id):
 
         teams = TournamentTeam.objects.filter(tournament=tournament)
 
-        # Get all games associated with this tournamente
 
         games = Game.objects.filter(tournament=tournament).order_by("date")
 
-        # Organize games by round (for bracket visualization)
         rounds_games = {}
         if tournament.tournament_mode == "bracket":
             for game in games:
@@ -333,12 +332,10 @@ def tournament_details_view(request, tournament_id):
                     rounds_games[round_num] = []
                 rounds_games[round_num].append(game)
 
-            # Convert to ordered list of rounds
             ordered_rounds = []
             for round_num in sorted(rounds_games.keys()):
                 ordered_rounds.append(rounds_games[round_num])
 
-        # Organize games by group (for group stage visualization)
         groups_games = {}
         if tournament.tournament_mode == "bracket_groups":
             for game in games:
@@ -351,7 +348,6 @@ def tournament_details_view(request, tournament_id):
                     groups_games[round_key] = []
                 groups_games[round_key].append(game)
 
-        # Determine if the user has a team playing in any upcoming games
         user_team_playing = False
         if is_participating:
             user_team_ids = user_teams.values_list("id", flat=True)
@@ -602,3 +598,88 @@ def manage_tournament_view(request):
     }
 
     return render(request, "manager/manage-tournament.html", context)
+
+
+@login_required(login_url="core:login")
+def generate_next_round_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is the tournament owner
+        if tournament.owner.nick != request.user.username:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # Check if tournament is ongoing and is a bracket tournament
+        if tournament.status != "ongoing" or tournament.tournament_mode != "bracket":
+            messages.error(request, "This action is only available for ongoing bracket tournaments.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Get the highest round number
+            current_round = Game.objects.filter(tournament=tournament).aggregate(max_round=models.Max('round'))['max_round']
+
+            # Get games from the current round
+            current_round_games = Game.objects.filter(tournament=tournament, round=current_round)
+
+            # Check if this is the final round (only one game in the round)
+            if current_round_games.count() == 1:
+                # This is the final game
+                final_game = current_round_games.first()
+
+                # Check if the final game has a winner
+                if final_game.winner:
+                    # Update tournament status to completed
+                    tournament.status = "completed"
+                    tournament.save()
+
+                    # Get the winning team name
+                    if final_game.winner == final_game.team1:
+                        winning_team = final_game.team1.team.name
+                    else:
+                        winning_team = final_game.team2.team.name
+
+                    messages.success(
+                        request,
+                        f"🏆 Tournament completed! {winning_team} has won the tournament! 🎉"
+                    )
+                    return redirect("manager:tournament-details", tournament_id=tournament_id)
+                else:
+                    messages.error(
+                        request,
+                        "The final match doesn't have a winner set. Please set a winner first."
+                    )
+                    return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+            # Check if all games have winners
+            games_without_winners = current_round_games.filter(winner__isnull=True)
+            if games_without_winners.exists():
+                messages.error(
+                    request,
+                    f"Cannot generate next round. {games_without_winners.count()} matches in round {current_round} don't have winners set."
+                )
+                return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+            # Generate matches for the next round
+            try:
+                new_games = generate_from_winners_bracket(current_round_games)
+
+                # Check if we created only one game in the next round - if so, it's the final
+                if len(new_games) == 1:
+                    messages.success(
+                        request,
+                        f"Successfully generated the final match for round {current_round + 1}. After this match, a tournament winner will be determined!"
+                    )
+                else:
+                    messages.success(
+                        request,
+                        f"Successfully generated {len(new_games)} matches for round {current_round + 1}."
+                    )
+            except Exception as e:
+                messages.error(request, f"Error generating matches: {str(e)}")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")

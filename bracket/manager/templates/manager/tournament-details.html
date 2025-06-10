@@ -410,10 +410,16 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <h5>Tournament Actions</h5>
-                                    <div class="d-flex gap-2 mb-3">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
                                         {% if tournament.status == 'registration' %}
                                         <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#closeRegistrationModal">
                                             <i class="fas fa-lock me-1"></i> Close Registration
+                                        </button>
+                                        {% endif %}
+
+                                        {% if tournament.status == 'ongoing' and tournament.tournament_mode == 'bracket' %}
+                                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateNextRoundModal">
+                                            <i class="fas fa-arrow-right me-1"></i> Generate Next Round
                                         </button>
                                         {% endif %}
 
@@ -439,7 +445,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <h5>Team Management</h5>
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex flex-wrap gap-2">
                                         {% if tournament.status == 'registration' %}
                                         <a href="{% url 'manager:invite-teams' tournament.id %}" class="btn btn-info">
                                             <i class="fas fa-envelope me-1"></i> Invite Teams
@@ -456,7 +462,6 @@
                             </div>
                         </div>
                     </div>
-                    {% endif %}
 
                     <!-- Registered Teams -->
                     <div class="card mb-4">
@@ -1010,6 +1015,34 @@
             </div>
         </div>
     </div>
+<!-- Generate Next Round Modal -->
+    <div class="modal fade" id="generateNextRoundModal" tabindex="-1" aria-labelledby="generateNextRoundModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="generateNextRoundModalLabel">Generate Next Round</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to generate the next round of matches?</p>
+                    <p>This will:</p>
+                    <ul>
+                        <li>Check if all matches in the current round have winners</li>
+                        <li>Generate matches for the next round based on winners</li>
+                    </ul>
+                    <p class="text-warning"><i class="fas fa-exclamation-triangle me-2"></i>All current round matches must have winners set before proceeding.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" action="{% url 'manager:generate-next-round' tournament.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Generate Next Round</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Cancel Tournament Modal -->
     <div class="modal fade" id="cancelTournamentModal" tabindex="-1" aria-labelledby="cancelTournamentModalLabel" aria-hidden="true">
