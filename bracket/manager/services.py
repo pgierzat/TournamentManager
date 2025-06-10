@@ -1,6 +1,7 @@
 from core.models import Game, TournamentTeam, Tournament
 from datetime import datetime
 from django.utils import timezone
+from django.db.models import Q
 
 
 def generate_matches_bracket(tournament):
@@ -94,3 +95,68 @@ def generate_matches_league(tournament):
                 left += 1
                 right = left + 1
     return games
+
+
+def calculate_league_standings(tournament):
+    """Calculate the current standings for a league tournament."""
+    teams = TournamentTeam.objects.filter(tournament=tournament)
+    standings = []
+
+    for team in teams:
+        team_games = Game.objects.filter(
+            Q(team1=team) | Q(team2=team),
+            tournament=tournament
+        )
+
+        played = team_games.filter(status='completed').count()
+        wins = 0
+        draws = 0
+        losses = 0
+        points = 0
+        goals_for = 0
+        goals_against = 0
+
+        for game in team_games.filter(status='completed'):
+            if game.team1 == team:
+                goals_for += game.score1 or 0
+                goals_against += game.score2 or 0
+                if game.winner == game.team1:
+                    wins += 1
+                    points += tournament.points_win
+                elif game.winner == game.team2:
+                    losses += 1
+                    points += tournament.points_loss
+                else:
+                    draws += 1
+                    points += tournament.points_draw
+            else:
+                goals_for += game.score2 or 0
+                goals_against += game.score1 or 0
+                if game.winner == game.team2:
+                    wins += 1
+                    points += tournament.points_win
+                elif game.winner == game.team1:
+                    losses += 1
+                    points += tournament.points_loss
+                else:
+                    draws += 1
+                    points += tournament.points_draw
+
+        standings.append({
+            'team': team,
+            'played': played,
+            'wins': wins,
+            'draws': draws,
+            'losses': losses,
+            'goals_for': goals_for,
+            'goals_against': goals_against,
+            'goal_difference': goals_for - goals_against,
+            'points': points
+        })
+
+    standings.sort(key=lambda x: (-x['points'], -x['goal_difference'], -x['goals_for']))
+
+    for i, team in enumerate(standings):
+        team['position'] = i + 1
+
+    return standings

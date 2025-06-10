@@ -356,6 +356,13 @@ def tournament_details_view(request, tournament_id):
                 Q(status="scheduled") | Q(status="in_progress"),
             ).exists()
 
+        league_standings = None
+        user_team_ids = None
+        if tournament.tournament_mode == "league":
+            from manager.services import calculate_league_standings
+            league_standings = calculate_league_standings(tournament)
+            user_team_ids = [team.id for team in user_teams]
+
         context = {
             "tournament": tournament,
             "is_owner": is_owner,
@@ -370,6 +377,8 @@ def tournament_details_view(request, tournament_id):
                 groups_games if tournament.tournament_mode == "bracket_groups" else {}
             ),
             "user_team_playing": user_team_playing,
+            "league_standings": league_standings,
+            "user_team_ids": user_team_ids,
         }
 
         return render(request, "manager/tournament-details.html", context)
