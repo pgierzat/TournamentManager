@@ -465,6 +465,7 @@ def cancel_tournament_view(request, tournament_id):
         return redirect("manager:manage-tournament")
 
 
+
 @login_required(login_url="core:login")
 def edit_tournament_view(request, tournament_id):
     try:
@@ -472,15 +473,54 @@ def edit_tournament_view(request, tournament_id):
         if tournament.owner.nick != request.user.username:
             messages.error(request, "You don't have permission to perform this action.")
             return redirect("manager:tournament-details", tournament_id=tournament_id)
-
-        messages.info(
-            request, "Tournament editing functionality will be implemented soon."
-        )
-        return redirect("manager:tournament-details", tournament_id=tournament_id)
-
     except Tournament.DoesNotExist:
         messages.error(request, "Tournament not found.")
         return redirect("manager:manage-tournament")
+
+    disciplines = Discipline.objects.all()
+
+
+    context = {
+        "tournament": tournament,
+        "disciplines": disciplines
+    }
+
+    if request.method == "POST":
+        try:
+            updates = {
+                'name': request.POST.get("name"),
+                'discipline': disciplines.get(id =request.POST.get("discipline")),
+                'description': request.POST.get("description"),
+                'start_date': request.POST.get("start_date"),
+                'end_date': request.POST.get("end_date"),
+                'starting_size': request.POST.get("team_size"),
+                'bench_size': request.POST.get("bench_size"),
+                'is_public': request.POST.get("is_public") == 'on',
+                'allow_non_registered': request.POST.get("allow_non_registered") == 'on'
+            }
+
+            for field, value in updates.items():
+                if value is not None:
+                    setattr(tournament, field, value)
+
+
+            tournament.save()
+
+            messages.info(request, "The changes saved successfuly")        
+
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+
+            messages.error(request, "Error occoured while trying to save the edited data")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+
+    return render(request, "manager/tournament-edit.html", context)
+
+
 
 
 @login_required(login_url="core:login")
