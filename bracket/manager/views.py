@@ -477,20 +477,31 @@ def edit_tournament_view(request, tournament_id):
         messages.error(request, "Tournament not found.")
         return redirect("manager:manage-tournament")
 
+    disciplines = Discipline.objects.all()
+
+
     context = {
-        "tournament": tournament
+        "tournament": tournament,
+        "disciplines": disciplines
     }
 
     if request.method == "POST":
         try:
-            new_name = request.POST.get("name")
-            new_description = request.POST.get("description")
+            updates = {
+                'name': request.POST.get("name"),
+                'discipline': disciplines.get(id =request.POST.get("discipline")),
+                'description': request.POST.get("description"),
+                'start_date': request.POST.get("start_date"),
+                'end_date': request.POST.get("end_date"),
+                'starting_size': request.POST.get("team_size"),
+                'bench_size': request.POST.get("bench_size"),
+                'is_public': request.POST.get("is_public") == 'on',
+                'allow_non_registered': request.POST.get("allow_non_registered") == 'on'
+            }
 
-
-            if new_name is not None: tournament.name = new_name 
-            if new_description is not None: tournament.description = new_description 
-            
-
+            for field, value in updates.items():
+                if value is not None:
+                    setattr(tournament, field, value)
 
 
             tournament.save()

@@ -118,7 +118,7 @@
             <main>
                 <div class="container-fluid px-4">
                     <h1 class="mt-4">Edit Tournament</h1>
-                    <div class="row">
+                    <div class="row justify-content-center">
                         <div class="col-xl-8 col-lg-10">
                             <div class="card mb-4">
                                 <div class="card-header">
@@ -137,6 +137,20 @@
                                                     <label for="tournamentName">Tournament Name</label>
                                                 </div>
                                             </div>  
+                                            <div class="col-md-6" data-hide-active="true">
+                                                <div class="form-floating">
+                                                    <select class="form-select" id="discipline" name="discipline" required>
+                                                        <option value="" selected disabled>Select discipline</option>
+                                                        {% for discipline in disciplines %}
+                                                        <option value="{{ discipline.id }}" 
+                                                                {% if tournament.discipline.id == discipline.id %}selected{% endif %}>
+                                                            {{ discipline.name }}
+                                                        </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                    <label for="discipline">Discipline</label>
+                                                </div>
+                                            </div>        
                                         </div>
                                         
                                         <div class="row mb-3" data-hide-active="true">
@@ -169,7 +183,7 @@
                                             <div class="col-md-6">
                                                 <div class="form-floating">
                                                     <input class="form-control" id="teamSize" type="number" 
-                                                           name="team_size" value="{{ tournament.team_size|default:'1' }}" min="1" max="50" />
+                                                           name="team_size" value="{{ tournament.starting_size|default:'1' }}" min="1" max="50" />
                                                     <label for="teamSize">Team Size</label>
                                                 </div>
                                             </div>
@@ -186,7 +200,7 @@
                                             <div class="col-md-6 mb-3">
                                                 <div class="form-check form-switch">
                                                     <input class="form-check-input" type="checkbox" id="is_public"
-                                                        name="is_public" checked>
+                                                        name="is_public" {% if tournament.is_public %}checked{% endif %}>
                                                     <label class="form-check-label" for="is_public">Public Tournament</label>
                                                 </div>
                                                 <small class="text-muted">If unchecked, only invited teams can join</small>
@@ -194,7 +208,7 @@
                                             <div class="col-md-6 mb-3">
                                                 <div class="form-check form-switch">
                                                     <input class="form-check-input" type="checkbox" id="allow_non_registered"
-                                                        name="allow_non_registered">
+                                                        name="allow_non_registered" {% if tournament.allow_non_registered %}checked{% endif %}>
                                                     <label class="form-check-label" for="allow_non_registered">Allow
                                                         Non-Registered Players</label>
                                                 </div>
@@ -218,36 +232,7 @@
                             </div>
                         </div>
                         
-                        <div class="col-xl-4 col-lg-2">
-                            <div class="card mb-4">
-                                <div class="card-header">
-                                    <i class="fas fa-info-circle me-1"></i>
-                                    Tournament Info
-                                </div>
-                                <div class="card-body">
-                                    <div class="mb-3">
-                                        <small class="text-muted">Name:</small><br>
-                                        <strong>{{ tournament.name }}</strong>
-                                    </div>
-                                    <div class="mb-3">
-                                        <small class="text-muted">Tournament ID:</small><br>
-                                        <strong>#{{ tournament.id }}</strong>
-                                    </div>
-                                    {% if tournament.status == 'ongoing' %}
-                                    <div class="alert alert-info">
-                                        <i class="fas fa-play-circle"></i>
-                                        Tournament is currently active
-                                    </div>
-                                    {% elif tournament.status == 'completed' %}
-                                    <div class="alert alert-success">
-                                        <i class="fas fa-check-circle"></i>
-                                        Tournament completed
-                                    </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                        
                 </div>
             </main>
             <footer class="py-4">
