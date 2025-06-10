@@ -253,11 +253,28 @@ def manage_team_view(request, team_id=None):
     
     join_requests = JoinTeamRequest.objects.filter(team=team).all()
     
+    # Statistics
+
+    team_games = Game.objects.filter(
+        Q(team1__team_id = team_id) | Q(team2__team_id = team_id)
+    ).order_by("tournament__discipline__name")
+
+    disciplines_games = {
+        discipline: list(group) for discipline, group in groupby(team_games, key=attrgetter("tournament.discipline.name"))
+    }
+
+    statistics = {
+        discipline: calculate_team_games_statistics(statistics) for discipline, statistics in disciplines_games.items()
+    }
+    statistics["total"] = calculate_team_games_statistics(team_games)
+
+    print(statistics)
 
     context = {
         "team": team,
         "team_players": team_players,
-        "join_requests": join_requests
+        "join_requests": join_requests,
+        "statistics" : statistics
     }
 
     return render(request, "manage-team.html", context)
