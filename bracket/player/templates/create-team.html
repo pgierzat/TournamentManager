@@ -17,7 +17,7 @@
                     {% csrf_token %}
                     {% if messages %}
                     {% for message in messages %}
-                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}"
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show auto-close"
                         role="alert">
                         {{ message }}
                     </div>
