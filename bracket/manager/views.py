@@ -363,6 +363,21 @@ def tournament_details_view(request, tournament_id):
             league_standings = calculate_league_standings(tournament)
             user_team_ids = [team.id for team in user_teams]
 
+        group_standings = None
+        if tournament.tournament_mode == "bracket_groups":
+            from manager.services import calculate_group_standings
+            group_standings = calculate_group_standings(tournament)
+            print("Group standings:", group_standings)
+            for group_num, teams in group_standings.items():
+                print(f"Group {group_num} standings:")
+                for team in teams:
+                    print(f"  Team: {team['team'].team.name}, Points: {team['points']}, Played: {team['played']}")
+            all_group_games_completed = not Game.objects.filter(
+                tournament=tournament,
+                is_knockout=False,
+                winner__isnull=True
+            ).exists()
+
         context = {
             "tournament": tournament,
             "is_owner": is_owner,
@@ -377,6 +392,8 @@ def tournament_details_view(request, tournament_id):
                 groups_games if tournament.tournament_mode == "bracket_groups" else {}
             ),
             "user_team_playing": user_team_playing,
+            "group_standings": group_standings,
+            "all_group_games_completed": all_group_games_completed if tournament.tournament_mode == "bracket_groups" else False,
             "league_standings": league_standings,
             "user_team_ids": user_team_ids,
         }
@@ -686,6 +703,55 @@ def generate_next_round_view(request, tournament_id):
                     )
             except Exception as e:
                 messages.error(request, f"Error generating matches: {str(e)}")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def generate_knockout_bracket_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is the tournament owner
+        if tournament.owner.nick != request.user.username:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # Check if tournament is ongoing and is a bracket_groups tournament
+        if tournament.status != "ongoing" or tournament.tournament_mode != "bracket_groups":
+            messages.error(request, "This action is only available for ongoing group stage tournaments.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Get all group games
+            group_games = Game.objects.filter(tournament=tournament, is_knockout=False)
+
+            # Check if all group games have winners
+            games_without_winners = group_games.filter(winner__isnull=True)
+            if games_without_winners.exists():
+                messages.error(
+                    request,
+                    f"Cannot generate knockout bracket. {games_without_winners.count()} group matches don't have winners set."
+                )
+                return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+            # Generate knockout bracket
+            try:
+                from manager.services import generate_knockout_bracket
+                knockout_games = generate_knockout_bracket(tournament)
+                if isinstance(knockout_games, str):  # Error message returned
+                    messages.error(request, knockout_games)
+                else:
+                    messages.success(
+                        request,
+                        f"Successfully generated knockout bracket with {len(knockout_games)} matches."
+                    )
+            except Exception as e:
+                messages.error(request, f"Error generating knockout bracket: {str(e)}")
 
         return redirect("manager:tournament-details", tournament_id=tournament_id)
 

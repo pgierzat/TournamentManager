@@ -26,4 +26,5 @@ urlpatterns = [
     path("tournament/<int:tournament_id>/manage-seeding/", views.manage_seeding_view, name="manage-seeding"),
     path("tournament/<int:tournament_id>/remove-team/<int:team_id>/", views.remove_team_view, name="remove-team"),
     path('tournament/<int:tournament_id>/generate-next-round/', views.generate_next_round_view, name='generate-next-round'),
+    path('tournament/<int:tournament_id>/generate-knockout/', views.generate_knockout_bracket_view, name='generate-knockout'),
 ]

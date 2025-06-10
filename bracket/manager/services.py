@@ -2,6 +2,7 @@ from core.models import Game, TournamentTeam, Tournament
 from datetime import datetime
 from django.utils import timezone
 from django.db.models import Q
+from player.generator.bracket_generator import BracketGenerator
 
 
 def generate_matches_bracket(tournament):
@@ -120,7 +121,7 @@ def calculate_league_standings(tournament):
             if game.team1 == team:
                 goals_for += game.score1 or 0
                 goals_against += game.score2 or 0
-                if game.winner == game.team1:
+                if game.winner == 1:
                     wins += 1
                     points += tournament.points_win
                 elif game.winner == game.team2:
@@ -160,3 +161,145 @@ def calculate_league_standings(tournament):
         team['position'] = i + 1
 
     return standings
+
+
+
+def calculate_group_standings(tournament, group_number=None):
+    """Calculate standings for each group using tournament structure."""
+    p_win = tournament.points_win
+    p_draw = tournament.points_draw
+    p_loss = tournament.points_loss
+    groups = {}
+    for i, group_teams in enumerate(tournament.structure):
+        print(group_teams)
+        group_num = i + 1
+        groups[group_num] = []
+        for team_id in group_teams:
+            team = TournamentTeam.objects.get(id=team_id, tournament=tournament)
+            groups[group_num].append(team)
+
+    group_standings = {}
+    for group_num, teams in groups.items():
+        standings = []
+        for team in teams:
+            team_games = Game.objects.filter(
+                Q(team1=team) | Q(team2=team),
+                tournament=tournament,
+                is_knockout=False
+            )
+
+            played = team_games.filter(status='completed').count()
+            wins = 0
+            draws = 0
+            losses = 0
+            points = 0
+            goals_for = 0
+            goals_against = 0
+
+            for game in team_games.filter(status='completed'):
+                if game.team1 == team:
+                    if game.winner == 1:
+                        wins += 1
+                        points += p_win  # Standard points for a win
+                    elif game.winner == 2:
+                        losses += 1
+                        points += p_loss
+                    else:
+                        draws += 1
+                        points += p_draw  # Standard point for a draw
+                else:
+                    if game.winner == 2:
+                        wins += 1
+                        points += p_win
+                    elif game.winner == 1:
+                        losses += 1
+                        points += p_loss
+                    else:
+                        draws += 1
+                        points += p_draw
+
+            standings.append({
+                'team': team,
+                'played': played,
+                'wins': wins,
+                'draws': draws,
+                'losses': losses,
+                'goals_for': goals_for,
+                'goals_against': goals_against,
+                'goal_difference': goals_for - goals_against,
+                'points': points
+            })
+
+        standings.sort(key=lambda x: (-x['points'], -x['goal_difference'], -x['goals_for']))
+
+        # Add position
+        for i, team in enumerate(standings):
+            team['position'] = i + 1
+
+        group_standings[group_num] = standings
+
+    return group_standings
+
+def generate_knockout_bracket(tournament):
+    """Generate knockout matches based on group standings."""
+
+    # Get group standings
+    group_standings = calculate_group_standings(tournament)
+
+    # Create a list of teams for the knockout stage
+    knockout_teams = []
+    seeded_teams = []
+
+    # For each group, take the specified number of top teams
+    # Add them to the knockout teams list in a way that 1st place teams are seeded
+    for group_num, standings in group_standings.items():
+        advancing_teams = standings[:tournament.teams_advancing]
+        for i, team_data in enumerate(advancing_teams):
+            team = team_data['team']
+            # Teams that finished first in their groups should be seeded
+            if i == 0:
+                seeded_teams.append(team.id)
+            knockout_teams.append(team.id)
+
+    # Make sure we have the right number of teams
+    expected_teams = tournament.group_count * tournament.teams_advancing
+    if len(knockout_teams) != expected_teams:
+        return f"Expected {expected_teams} teams for knockout stage, but got {len(knockout_teams)}"
+
+    # Generate a bracket using the BracketGenerator
+    generator = BracketGenerator(knockout_teams)
+
+    # Use seeded generation if we have group winners (seeded teams)
+    # This ensures top teams from each group are distributed evenly
+    bracket = generator.generate(seeded=(len(seeded_teams) > 0), no_seeds=len(seeded_teams))
+
+    # Create the games based on the generated bracket
+    games = []
+    for match in bracket:
+        if len(match) == 1:
+            # This is a bye
+            team1 = TournamentTeam.objects.get(id=match[0], tournament=tournament)
+            game = Game.objects.create(
+                tournament=tournament,
+                team1=team1,
+                team2=None,
+                round=1,
+                is_knockout=True,
+                winner=1,  # Team1 automatically wins in a bye
+                date=timezone.now().date() + timezone.timedelta(days=1)
+            )
+        else:
+            # Regular match
+            team1 = TournamentTeam.objects.get(id=match[0], tournament=tournament)
+            team2 = TournamentTeam.objects.get(id=match[1], tournament=tournament)
+            game = Game.objects.create(
+                tournament=tournament,
+                team1=team1,
+                team2=team2,
+                round=1,
+                is_knockout=True,
+                date=timezone.now().date() + timezone.timedelta(days=1)
+            )
+        games.append(game)
+
+    return games

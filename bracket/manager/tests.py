@@ -13,6 +13,7 @@ from manager.services import (
     generate_matches_bracket,
     generate_from_winners_bracket,
     generate_matches_league,
+    calculate_group_standings,
 )
 from datetime import date, timedelta
 from django.utils import timezone
@@ -32,8 +33,9 @@ class MatchGenerationTest(TestCase):
             name="Test Tournament",
             discipline=self.discipline,
             tournament_mode="bracket",
-            size=4,
-            team_size=5,
+            starting_size=4,
+            bench_size=5,
+            size=16,
             owner=self.player,
             status="scheduled",
             start_date=timezone.now().date(),
@@ -224,3 +226,181 @@ class MatchGenerationTest(TestCase):
         for team_id, games_count in games_per_team.items():
             self.assertEqual(games_count, 3)
 
+
+
+class CalculateGroupStandingsTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="testuser", password="12345")
+        self.player = Player.objects.create(nick="testplayer")
+        self.account = Account.objects.create(
+            user=self.user, player=self.player, birth_date=date(2000, 1, 1)
+        )
+        self.discipline = Discipline.objects.create(name="Football")
+
+        self.tournament = Tournament.objects.create(
+            name="Test Tournament",
+            discipline=self.discipline,
+            owner=self.player,
+            tournament_mode="bracket_groups",
+            status="ongoing",
+            group_count=2,
+            teams_advancing=1,
+            starting_size=5,
+            bench_size=0,
+            size=16,
+            points_win=3,
+            points_draw=1,
+            points_loss=0
+        )
+
+        # Create 4 teams (2 teams per group)
+        self.team1 = Team.objects.create(name="Team 1", owner=self.account)
+        self.team2 = Team.objects.create(name="Team 2", owner=self.account)
+        self.team3 = Team.objects.create(name="Team 3", owner=self.account)
+        self.team4 = Team.objects.create(name="Team 4", owner=self.account)
+
+        # Create tournament teams
+        self.tournament_team1 = TournamentTeam.objects.create(
+            tournament=self.tournament, team=self.team1, discipline=self.discipline
+        )
+        self.tournament_team2 = TournamentTeam.objects.create(
+            tournament=self.tournament, team=self.team2, discipline=self.discipline
+        )
+        self.tournament_team3 = TournamentTeam.objects.create(
+            tournament=self.tournament, team=self.team3, discipline=self.discipline
+        )
+        self.tournament_team4 = TournamentTeam.objects.create(
+            tournament=self.tournament, team=self.team4, discipline=self.discipline
+        )
+
+        # Set up tournament structure with 2 groups
+        self.tournament.structure = [
+            [self.tournament_team1.id, self.tournament_team2.id],  # Group 1
+            [self.tournament_team3.id, self.tournament_team4.id]   # Group 2
+        ]
+        self.tournament.save()
+
+        # Create matches for Group 1
+        self.group1_match = Game.objects.create(
+            tournament=self.tournament,
+            team1=self.tournament_team1,
+            team2=self.tournament_team2,
+            date=timezone.now(),
+            is_knockout=False,
+            group=1,
+            round=1
+        )
+
+        # Create matches for Group 2
+        self.group2_match = Game.objects.create(
+            tournament=self.tournament,
+            team1=self.tournament_team3,
+            team2=self.tournament_team4,
+            date=timezone.now(),
+            is_knockout=False,
+            group=2,
+            round=1
+        )
+
+    def test_empty_standings_when_no_completed_matches(self):
+        """Test that standings are calculated correctly when no matches are completed."""
+        # Arrange - all matches are already created in setUp
+
+        # Act
+        standings = calculate_group_standings(self.tournament)
+
+        # Assert
+        self.assertEqual(len(standings), 2)  # 2 groups
+
+        # Check Group 1
+        self.assertEqual(len(standings[1]), 2)  # 2 teams in group 1
+        self.assertEqual(standings[1][0]['team'], self.tournament_team1)
+        self.assertEqual(standings[1][0]['played'], 0)
+        self.assertEqual(standings[1][0]['wins'], 0)
+        self.assertEqual(standings[1][0]['draws'], 0)
+        self.assertEqual(standings[1][0]['losses'], 0)
+        self.assertEqual(standings[1][0]['points'], 0)
+
+        # Check Group 2
+        self.assertEqual(len(standings[2]), 2)  # 2 teams in group 2
+        self.assertEqual(standings[2][0]['team'], self.tournament_team3)
+        self.assertEqual(standings[2][0]['played'], 0)
+        self.assertEqual(standings[2][0]['wins'], 0)
+        self.assertEqual(standings[2][0]['draws'], 0)
+        self.assertEqual(standings[2][0]['losses'], 0)
+        self.assertEqual(standings[2][0]['points'], 0)
+
+    def test_standings_with_team1_win(self):
+        """Test standings when team1 wins a match."""
+        # Arrange
+        self.group1_match.status = 'completed'
+        self.group1_match.winner = 1  # team1 wins
+        self.group1_match.save()
+
+        # Act
+        standings = calculate_group_standings(self.tournament)
+
+        # Assert
+        # Team1 should be first with 3 points (win)
+        self.assertEqual(standings[1][0]['team'], self.tournament_team1)
+        self.assertEqual(standings[1][0]['played'], 1)
+        self.assertEqual(standings[1][0]['wins'], 1)
+        self.assertEqual(standings[1][0]['points'], 3)
+        self.assertEqual(standings[1][0]['goals_for'], 0)
+        self.assertEqual(standings[1][0]['goals_against'], 0)
+
+        # Team2 should be second with 0 points (loss)
+        self.assertEqual(standings[1][1]['team'], self.tournament_team2)
+        self.assertEqual(standings[1][1]['played'], 1)
+        self.assertEqual(standings[1][1]['losses'], 1)
+        self.assertEqual(standings[1][1]['points'], 0)
+        self.assertEqual(standings[1][1]['goals_for'], 0)
+        self.assertEqual(standings[1][1]['goals_against'], 0)
+
+    def test_standings_with_team2_win(self):
+        """Test standings when team2 wins a match."""
+        # Arrange
+        self.group1_match.status = 'completed'
+        self.group1_match.winner = 2  # team2 wins
+        self.group1_match.save()
+
+        # Act
+        standings = calculate_group_standings(self.tournament)
+
+        # Assert
+        # Team2 should be first with 3 points (win)
+        self.assertEqual(standings[1][0]['team'], self.tournament_team2)
+        self.assertEqual(standings[1][0]['played'], 1)
+        self.assertEqual(standings[1][0]['wins'], 1)
+        self.assertEqual(standings[1][0]['points'], 3)
+        self.assertEqual(standings[1][0]['goals_for'], 0)
+        self.assertEqual(standings[1][0]['goals_against'], 0)
+
+        # Team1 should be second with 0 points (loss)
+        self.assertEqual(standings[1][1]['team'], self.tournament_team1)
+        self.assertEqual(standings[1][1]['played'], 1)
+        self.assertEqual(standings[1][1]['losses'], 1)
+        self.assertEqual(standings[1][1]['points'], 0)
+        self.assertEqual(standings[1][1]['goals_for'], 0)
+        self.assertEqual(standings[1][1]['goals_against'], 0)
+
+    def test_standings_with_draw(self):
+        """Test standings when match ends in a draw."""
+        # Arrange
+        self.group1_match.status = 'completed'
+        self.group1_match.winner = 0  # draw
+        self.group1_match.save()
+
+        # Act
+        standings = calculate_group_standings(self.tournament)
+
+        # Assert - both teams should have 1 point (draw)
+        self.assertEqual(standings[1][0]['team'], self.tournament_team1)
+        self.assertEqual(standings[1][0]['played'], 1)
+        self.assertEqual(standings[1][0]['draws'], 1)
+        self.assertEqual(standings[1][0]['points'], 1)
+
+        self.assertEqual(standings[1][1]['team'], self.tournament_team2)
+        self.assertEqual(standings[1][1]['played'], 1)
+        self.assertEqual(standings[1][1]['draws'], 1)
+        self.assertEqual(standings[1][1]['points'], 1)
