@@ -136,50 +136,26 @@
                                                            name="name" value="{{ tournament.name }}" required />
                                                     <label for="tournamentName">Tournament Name</label>
                                                 </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-floating">
-                                                    <select class="form-select" id="tournamentType" name="tournament_type">
-                                                        <option value="ladder" {% if tournament.tournament_type == 'ladder' %}selected{% endif %}>Ladder</option>
-                                                        <option value="groups" {% if tournament.tournament_type == 'groups' %}selected{% endif %}>Groups</option>
-                                                        <option value="league" {% if tournament.tournament_type == 'league' %}selected{% endif %}>League</option>
-                                                    </select>
-                                                    <label for="tournamentType">Tournament Type</label>
-                                                </div>
-                                            </div>
+                                            </div>  
                                         </div>
                                         
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
+                                        <div class="row mb-3" data-hide-active="true">
+                                            <div class="col-md-6" >
                                                 <div class="form-floating">
-                                                    <input class="form-control" id="startDate" type="datetime-local" 
+                                                    <input class="form-control" id="startDate" type="date" 
                                                            name="start_date" value="{{ tournament.start_date|date:'Y-m-d' }}" />
-                                                    <label for="startDate">Start Date & Time</label>
+                                                    <label for="startDate">Start Date</label>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="form-floating">
-                                                    <input class="form-control" id="endDate" type="datetime-local" 
+                                                    <input class="form-control" id="endDate" type="date" 
                                                            name="end_date" value="{{ tournament.end_date|date:'Y-m-d' }}" />
-                                                    <label for="endDate">End Date & Time</label>
+                                                    <label for="endDate">End Date</label>
                                                 </div>
                                             </div>
                                         </div>
                                         
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="form-floating">
-                                                    <select class="form-select" id="status" name="status">
-                                                        <option value="draft" {% if tournament.status == 'draft' %}selected{% endif %}>Draft</option>
-                                                        <option value="open" {% if tournament.status == 'open' %}selected{% endif %}>Open for Registration</option>
-                                                        <option value="ongoing" {% if tournament.status == 'ongoing' %}selected{% endif %}>Ongoing</option>
-                                                        <option value="completed" {% if tournament.status == 'completed' %}selected{% endif %}>Completed</option>
-                                                        <option value="cancelled" {% if tournament.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
-                                                    </select>
-                                                    <label for="status">Tournament Status</label>
-                                                </div>
-                                            </div>
-                                        </div>
                                         
                                         <div class="mb-3">
                                             <div class="form-floating">
@@ -232,9 +208,6 @@
                                                 <a href="{% url 'manager:tournament-details' tournament.id %}" class="btn btn-secondary me-md-2">
                                                     Cancel
                                                 </a>
-                                                <button class="btn btn-warning me-md-2" type="button" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                                                    <i class="fas fa-trash"></i> Delete Tournament
-                                                </button>
                                                 <button class="btn btn-primary" type="submit">
                                                     <i class="fas fa-save"></i> Update Tournament
                                                 </button>
@@ -320,11 +293,13 @@
         crossorigin="anonymous"></script>
     <script src="{% static 'js/scripts.js' %}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-    <script src="{% static 'assets/demo/chart-area-demo.js' %}"></script>
-    <script src="{% static 'assets/demo/chart-bar-demo.js' %}"></script>
     <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
         crossorigin="anonymous"></script>
     <script src="{% static 'js/datatables-simple-demo.js' %}"></script>
+    <script>
+        const tournamentStatus = "{{ tournament.status }}";
+    </script>
+    <script src="{% static 'js/tournament-active-edit.js' %}"></script>
 </body>
 
 </html>
