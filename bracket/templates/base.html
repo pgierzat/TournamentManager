@@ -166,4 +166,14 @@
     {% block extra_js %}{% endblock %}
 </body>
 
+{% block repeating_bg_image_vertically %}
+<style>
+    body {
+        background-repeat: repeat-y !important;
+        background-size: 100% auto !important;
+        min-height: 100vh !important;
+    }
+</style>
+{% endblock %}
+
 </html>
