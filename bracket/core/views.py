@@ -7,6 +7,8 @@ from core.models import Player, Account, Game
 from core.models import FriendInvitation, Friend, TeamStateGame, Discipline, Team, TeamPlayer
 from django.db.models import Q
 from core.services import game_result_for_team_player
+from django.core.serializers.json import DjangoJSONEncoder
+import json
 
 
 def index(request):
@@ -162,6 +164,13 @@ def profile_view(request, user_id=None):
     # Sorting disciplines starting from most played
     played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
 
+
+    winrate_chart_data = [
+        {'label': 'Wins', 'value': wins, 'color': 'green'},
+        {'label': 'Losses', 'value': losses, 'color': 'red'},
+        {'label': 'Draws', 'value': draws, 'color': 'yellow'}
+    ]
+
     context = {
         "profile_user": profile_user,
         "account": account,
@@ -175,7 +184,8 @@ def profile_view(request, user_id=None):
         "tournaments": len(tournaments_played),
         "disciplines": played_disciplines,
         "last_games": last_games,
-        "teams": player_teams
+        "teams": player_teams,
+        "winrate_chart_data": json.dumps(winrate_chart_data, cls=DjangoJSONEncoder)
     }
 
     return render(request, "core/profile.html", context)
