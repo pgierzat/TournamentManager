@@ -8,8 +8,7 @@ docker-compose up -d
 echo "⏳ Czekam 5 sekund, aż baza się uruchomi..."
 sleep 5
 
-# Aktywuj virtualenv (zmień ścieżkę jeśli masz inną)
-# source ../.venv/bin/activate
+poetry install
 
 # Migracje (na wszelki wypadek)
 poetry run python manage.py migrate

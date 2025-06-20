@@ -3,14 +3,13 @@ name = "bracket"
 version = "0.1.0"
 description = ""
 authors = ["brzemek <01187278@pw.edu.pl>"]
-readme = "../README.md"
 
 exclude = ["*.pdf", "*.png", "*.md"]
 
 [tool.poetry.dependencies]
 python = "^3.12"
 django = "^5.2.3"
-
+psycopg = {extras = ["binary"], version = "^3.2.9"}
 
 
 [tool.poetry.group.test.dependencies]
