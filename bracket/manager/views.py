@@ -16,7 +16,7 @@ from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
 from django.db.models import Q
-from manager.services import generate_matches_bracket, generate_matches_league
+from manager.services import generate_matches_bracket, generate_matches_league, generate_team_states_tournament
 
 # Create your views here.
 
@@ -43,6 +43,7 @@ def join_tournament_view(request):
     tournaments = Tournament.objects.filter(
         is_public=True, status="registration"
     )
+    print(tournaments)
 
     if search_query:
         tournaments = tournaments.filter(name__icontains=search_query)
@@ -96,17 +97,23 @@ def join_tournament_view(request):
                     f"Your team '{team.name}' is already registered for this tournament.",
                 )
             else:
-                team_players_count = TeamPlayer.objects.filter(team=team).count()
-                if team_players_count < tournament.team_size:
+                team_players = TeamPlayer.objects.filter(team=team).all()
+                if len(team_players) < tournament.starting_size:
                     messages.error(
                         request,
-                        f"Your team doesn't have enough players. You need {tournament.team_size} players.",
+                        f"Your team doesn't have enough players. You need {tournament.starting_size} players.",
                     )
                 else:
-                    TournamentTeam.objects.create(
+                    tournament_team = TournamentTeam.objects.create(
                         tournament=tournament,
                         team=team,
                         discipline=tournament.discipline,
+                    )
+                    # Generating TeamStateGame for every team player
+                    generate_team_states_tournament(
+                        tournament=tournament,
+                        tournament_team=tournament_team,
+                        team_players=team_players
                     )
                     messages.success(
                         request,

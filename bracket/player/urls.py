@@ -20,5 +20,5 @@ urlpatterns = [
     path("game/<int:game_id>/statistic/", views.update_statistic_view, name="statistic"),
     path("team/<int:team_id>/add-virtual-player/", views.add_virtual_player_view, name="add_virtual_player"),
     path("game/<int:game_id>/statistic/<int:statistic_id>/", views.delete_statistic_view, name="delete_statistic"),
-    path("tournament/<int:tournament_id>/team/<int:team_id>", views.team_tournament_view, name="team_composition"),
+    path("tournament/team/<int:team_id>", views.team_tournament_view, name="team_composition"),
 ]

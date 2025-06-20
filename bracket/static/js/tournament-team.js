@@ -82,24 +82,40 @@ document.addEventListener('DOMContentLoaded', function() {
         const teamId = pathParts[pathParts.indexOf('team') + 1];
         const tournamentId = pathParts[pathParts.indexOf('tournament') + 1];
 
-        fetch(`/player/team/${teamId}/tournament/${tournamentId}/composition/`, {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (!csrfToken) {
+            alert('Error: CSRF token not found');
+            return;
+        }
+
+        fetch(`/teams/tournament/team/${teamId}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                'X-CSRFToken': csrfToken.value
             },
             body: JSON.stringify(composition)
         })
         .then(response => {
-            if (response.ok) {
-                alert('Composition saved successfully!');
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                throw new TypeError("Received non-JSON response from server");
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.status === 'success') {
+                window.location.reload();
             } else {
-                alert('Failed to save composition');
+                alert(`Failed to save composition: ${data.error || 'Unknown error'}`);
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Failed to save composition');
+            alert(`Failed to save composition: ${error.message}`);
         });
     });
 

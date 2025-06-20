@@ -1,91 +1,94 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Team Tournament Setup - Tournament Bracket{% endblock %}
+{% block title %}Tournament Team - Tournament Bracket{% endblock %}
 
-{% block page_title %}Team Tournament Setup{% endblock %}
-
+{% block page_title %}Tournament Team{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="card shadow-lg border-0 rounded-lg mt-5">
-                <div class="card-header my-4">
-                    <h3 class="text-center font-weight-light">{{ team.name }} - Squad</h3>
-                    <hr class="header-separator mx-auto">
-                    <h5 class="text-center font-weight-light text-secondary">{{ tournament.name }}</h5>
-                </div>
-                <div class="card-body">
-                    <!-- Players Pool -->
-                    <div class="col-md-3">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">Available Players</h5>
-                            </div>
-                            <div class="card-body">
-                                <div id="players-pool" class="player-container" data-container="pool">
-                                    {% for player in players %}
-                                    <div class="player-item text-center" draggable="true" data-player-id="{{ player.id }}">
-                                        {{ player.player.nick }}
-                                    </div>
-                                    {% endfor %}
+<div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-10">
+                            <div class="card shadow-lg border-0 rounded-lg mt-5">
+                                <div class="card-header my-4">
+                                    <h3 class="text-center font-weight-light">{{ team.team.name }} - Squad</h3>
+                                    <hr class="header-separator mx-auto">
+                                    <h5 class="text-center font-weight-light text-secondary">{{ tournament.name }}</h5>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
+                                <div class="card-body">
+                                    {% csrf_token %}
+                                    <!-- Squad Sections -->
+                                    <div class="col-md-10 mx-auto">
+                                        <div class="row">
+                                            <!-- Starting Players -->
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-header text-center">
+                                                        <h5 class="mb-0">Starting ({{ tournament.starting_size }})</h5>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div id="starting-players" class="player-container" data-container="starting"
+                                                            data-max-players="{{ tournament.starting_size }}">
+                                                            {% for player in players %}
+                                                                {% if player.status == "starting" %}
+                                                                    <div class="player-item text-center" draggable="true" data-player-id="{{ player.id }}">
+                                                                        {{ player.team_player.player.nick }}
+                                                                    </div>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                    <div class="card-footer text-center fade slow-fade player-container-alert alert alert-danger  w-75 mx-auto">
+                                                        <i class="fa-solid fa-triangle-exclamation"></i> No more space
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                    <!-- Squad Sections -->
-                    <div class="col-md-9">
-                        <div class="row">
-                            <!-- Starting Players -->
-                            <div class="col-md-4">
-                                <div class="card">
-                                    <div class="card-header text-center">
-                                        <h5 class="mb-0">Starting ({{ tournament.starting_size }})</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div id="starting-players" class="player-container" data-container="starting"
-                                            data-max-players="{{ tournament.starting_size }}">
-                                        </div>
-                                    </div>
-                                    <div class="card-footer text-center fade slow-fade player-container-alert alert alert-danger  w-75 mx-auto">
-                                        <i class="fa-solid fa-triangle-exclamation"></i> No more space
-                                    </div>
-                                </div>
-                            </div>
+                                            <!-- Bench Players -->
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-header text-center">
+                                                        <h5 class="mb-0">Bench {% if tournament.bench_size is not None %}({{ tournament.bench_size }}){% endif %}</h5>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div id="bench-players" class="player-container" data-container="bench"
+                                                            data-max-players="{{ tournament.bench_size }}">
+                                                            {% for player in players %}
+                                                                {% if player.status == "bench" %}
+                                                                    <div class="player-item text-center" draggable="true" data-player-id="{{ player.id }}">
+                                                                        {{ player.team_player.player.nick }}
+                                                                    </div>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                    <div class="card-footer text-center fade slow-fade player-container-alert alert alert-danger  w-75 mx-auto">
+                                                        <i class="fa-solid fa-triangle-exclamation"></i> No more space
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                            <!-- Bench Players -->
-                            <div class="col-md-4">
-                                <div class="card">
-                                    <div class="card-header text-center">
-                                        <h5 class="mb-0">Bench {% if tournament.bench_size is not None %}({{ tournament.bench_size }}){% endif %}</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div id="bench-players" class="player-container" data-container="bench"
-                                            data-max-players="{{ tournament.bench_size }}">
+                                            <!-- Out Players -->
+                                            {% if tournament.bench_size is not None %}
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-header text-center">
+                                                        <h5 class="mb-0">Out</h5>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div id="out-players" class="player-container" data-container="out">
+                                                            {% for player in players %}
+                                                                {% if player.status == "out" %}
+                                                                    <div class="player-item text-center" draggable="true" data-player-id="{{ player.id }}">
+                                                                        {{ player.team_player.player.nick }}
+                                                                    </div>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
                                         </div>
-                                    </div>
-                                    <div class="card-footer text-center fade slow-fade player-container-alert alert alert-danger  w-75 mx-auto">
-                                        <i class="fa-solid fa-triangle-exclamation"></i> No more space
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Out Players -->
-                            {% if tournament.bench_size is not None %}
-                            <div class="col-md-4">
-                                <div class="card">
-                                    <div class="card-header text-center">
-                                        <h5 class="mb-0">Out</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div id="out-players" class="player-container" data-container="out">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endif %}
-                        </div>
 
                         <!-- Save Button -->
                         <div class="row mt-3">
@@ -98,7 +101,6 @@
             </div>
         </div>
     </div>
-</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -107,4 +109,4 @@
         crossorigin="anonymous"></script>
     <script src="{% static 'js/datatables-simple-demo.js' %}"></script>
     <script src="{% static 'js/tournament-team.js' %}"></script>
-    {% endblock %}
+{% endblock %}

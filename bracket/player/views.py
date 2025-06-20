@@ -5,12 +5,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic, Tournament
+from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic, Tournament, TeamStateGame, TeamStateTournament, TournamentTeam
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from player.forms import TeamRoleForm
-from player.services import change_team_role, set_new_team_owner, calculate_team_games_statistics, validate_result_format
+from player.services import change_team_role, set_new_team_owner, calculate_team_games_statistics, validate_result_format, get_winner_from_result
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 from itertools import groupby
 from operator import attrgetter
@@ -488,13 +488,13 @@ def game_view(request, game_id=None):
     team1_players = TeamPlayer.objects.filter(team=game.team1.team).all()
     team2_players = TeamPlayer.objects.filter(team=game.team2.team).all()
 
+    # TODO Stats only for this match
     for player in chain(team1_players, team2_players):
         stats = Statistic.objects.filter(team_player=player).all()
         player.stats = stats
 
     available_statistics = StatisticType.objects.filter(discipline=game.tournament.discipline).all()
 
-    print(game.result)
     context = {
         "game": game,
         "team1": game.team1.team,
@@ -506,7 +506,6 @@ def game_view(request, game_id=None):
         "depth": game.tournament.result_depth,
         "result": json.dumps(game.result)
     }
-    print(game.tournament.owner.id, account.player)
     if game.tournament.owner == account.player:
         return render(request, "game-editor.html", context)
     else:
@@ -522,7 +521,6 @@ def save_game_result(request, game_id):
         return HttpResponse(status=404)
         
     result = json.loads(request.POST.get('result'))
-    print(result)
     if not (result and validate_result_format(result, game.tournament.result_depth)):
         messages.error(request, "Failed to save result")
         return HttpResponse(status=400)
@@ -532,12 +530,33 @@ def save_game_result(request, game_id):
     
     if game.tournament.owner != account.player:
         return HttpResponse(status=403)
-        
+    
     # Save the result
     game.result = result
+
+    # Save winner
+    winner = get_winner_from_result(result)
+    game.winner = winner
+
     game.save()
 
     messages.success(request, "Result saved")
+
+    # TODO Copy TeamTournamentStatus, if changing TeamStateGame inmplemented change here
+    team_state_game = TeamStateGame.objects.filter(game=game).all()
+    for state in team_state_game:
+        state.delete()
+    
+    team1_state_tournament = TeamStateTournament.objects.filter(tournament_team=game.team1).all()
+    team2_state_tournament = TeamStateTournament.objects.filter(tournament_team=game.team2).all()
+    for state in chain(team1_state_tournament, team2_state_tournament):
+        print(state)
+        TeamStateGame.objects.create(
+            game=game,
+            tournament_team=state.tournament_team,
+            team_player=state.team_player,
+            status=state.status
+        )
 
     return HttpResponse(status=200)
 
@@ -625,16 +644,12 @@ def add_virtual_player_view(request, team_id):
     return redirect("core:index")
 
 @login_required(login_url='core:login')
-def team_tournament_view(request, tournament_id, team_id,):
-    team = Team.objects.filter(id=team_id).first()
-    tournament = Tournament.objects.filter(id=tournament_id).first()
+def team_tournament_view(request, team_id):
+    team = TournamentTeam.objects.filter(id=team_id).first()
+    tournament = team.tournament
     
     if not team:
         messages.error(request, "Team not found")
-        return redirect("core:index")
-    
-    if not tournament:
-        messages.error(request, "Tournament not found")
         return redirect("core:index")
     
     if request.method == "POST":
@@ -644,34 +659,35 @@ def team_tournament_view(request, tournament_id, team_id,):
             bench_players = data.get('bench', [])
             
             # Validate squad size
-            if len(starting_players) > tournament.startingSize:
+            if len(starting_players) > tournament.starting_size:
                 return JsonResponse({"error": "Too many starting players"}, status=400)
-            if len(bench_players) > tournament.benchSize:
+            if len(bench_players) > tournament.bench_size:
                 return JsonResponse({"error": "Too many bench players"}, status=400)
             
             # Update player statuses
-            TeamPlayer.objects.filter(team=team).update(status='out')
+            TeamStateTournament.objects.filter(tournament_team=team, tournament=tournament).update(status='out')
             
             # Set starting players
-            TeamPlayer.objects.filter(id__in=starting_players).update(status='starting')
+            TeamStateTournament.objects.filter(id__in=starting_players).update(status='starting')
             
             # Set bench players
-            TeamPlayer.objects.filter(id__in=bench_players).update(status='bench')
+            TeamStateTournament.objects.filter(id__in=bench_players).update(status='bench')
             
             return JsonResponse({"status": "success"})
             
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
         except Exception as e:
+            print(e)
             return JsonResponse({"error": str(e)}, status=500)
     
     # Get all players in the team
-    players = TeamPlayer.objects.filter(team=team).all()
+    team_state = TeamStateTournament.objects.filter(tournament_team=team).all()
     
     context = {
         "team": team,
         "tournament": tournament,
-        "players": players,
+        "players": team_state,
     }
     
     return render(request, "tournament-team.html", context)

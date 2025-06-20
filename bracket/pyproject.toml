@@ -7,7 +7,7 @@ authors = ["brzemek <01187278@pw.edu.pl>"]
 exclude = ["*.pdf", "*.png", "*.md"]
 
 [tool.poetry.dependencies]
-python = "^3.12"
+python = "^3.10"
 django = "^5.2.3"
 psycopg = {extras = ["binary"], version = "^3.2.9"}
 
