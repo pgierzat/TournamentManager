@@ -5,7 +5,7 @@ description = ""
 authors = ["brzemek <01187278@pw.edu.pl>"]
 readme = "../README.md"
 
-exclude = ["*.pdf", "*.png"]
+exclude = ["*.pdf", "*.png", "*.md"]
 
 [tool.poetry.dependencies]
 python = "^3.12"
