@@ -115,14 +115,18 @@ def profile_view(request, user_id=None):
             pass
 
     # Statistics
+    games_played = TeamStateGame.objects.filter(
+        team_player__player=player
+    ).order_by('-game__date')
 
-    games_played = TeamStateGame.objects.filter(team_player__player=player).all()
     wins = 0
     draws = 0
     losses = 0
     # Tournament is counted as played when first match was played
     tournaments_played = set()
     played_disciplines = dict()
+    last_games = []
+    first_three = 3
     for game in games_played:
         result = game_result_for_team_player(game.game, game.team_player)
         if result == 1:
@@ -137,7 +141,22 @@ def profile_view(request, user_id=None):
         # Consider optymalization, move discipline to game
         played_disciplines[game.game.tournament.discipline.name] = played_disciplines.get(game.game.tournament.discipline.name, 0) + 1       
 
-    print(played_disciplines)
+        if first_three:
+            result = str(game.game.result["result"][0]) + ":" + str(game.game.result["result"][1])
+            last_games.append({
+                "date": game.game.date,
+                "team1": game.game.team1.team.name,
+                "team2": game.game.team2.team.name,
+                "result": result,
+                "home_game": game.game.team1.id == game.tournament_team.id,
+                "discipline": game.game.tournament.discipline.name
+            })
+
+            first_three -= 1
+
+    # Sorting disciplines starting from most played
+    played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
+
     context = {
         "profile_user": profile_user,
         "account": account,
@@ -149,8 +168,11 @@ def profile_view(request, user_id=None):
         "draws": draws,
         "losses": losses,
         "tournaments": len(tournaments_played),
-        "disciplines": played_disciplines
+        "disciplines": played_disciplines,
+        "last_games": last_games
     }
+
+    print(last_games)
 
     return render(request, "core/profile.html", context)
 
