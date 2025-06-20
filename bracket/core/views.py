@@ -120,15 +120,18 @@ def profile_view(request, user_id=None):
     wins = 0
     draws = 0
     losses = 0
+    # Tournament is counted as played when first match was played
+    tournaments_played = set()
     for game in games_played:
         result = game_result_for_team_player(game.game, game.team_player)
-        print(result)
         if result == 1:
             wins += 1
         elif result == 0:
             draws += 1
         else:
             losses += 1
+
+        tournaments_played.add(game.game.tournament.id)
     
     context = {
         "profile_user": profile_user,
@@ -139,7 +142,8 @@ def profile_view(request, user_id=None):
         "games": len(games_played),
         "wins": wins,
         "draws": draws,
-        "losses": losses
+        "losses": losses,
+        "tournaments": len(tournaments_played)
     }
 
     return render(request, "core/profile.html", context)
