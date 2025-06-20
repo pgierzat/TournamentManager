@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account, Game
-from core.models import FriendInvitation, Friend, TeamStateGame, Discipline
+from core.models import FriendInvitation, Friend, TeamStateGame, Discipline, Team, TeamPlayer
 from django.db.models import Q
 from core.services import game_result_for_team_player
 
@@ -114,6 +114,11 @@ def profile_view(request, user_id=None):
         except Account.DoesNotExist:
             pass
 
+    # Teams
+    player_teams = TeamPlayer.objects.filter(
+        player=player
+    ).order_by("-date_joined")
+
     # Statistics
     games_played = TeamStateGame.objects.filter(
         team_player__player=player
@@ -169,10 +174,9 @@ def profile_view(request, user_id=None):
         "losses": losses,
         "tournaments": len(tournaments_played),
         "disciplines": played_disciplines,
-        "last_games": last_games
+        "last_games": last_games,
+        "teams": player_teams
     }
-
-    print(last_games)
 
     return render(request, "core/profile.html", context)
 
