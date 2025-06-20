@@ -471,6 +471,7 @@ def game_view(request, game_id=None):
     team1_players = TeamPlayer.objects.filter(team=game.team1.team).all()
     team2_players = TeamPlayer.objects.filter(team=game.team2.team).all()
 
+    # TODO Stats only for this match
     for player in chain(team1_players, team2_players):
         stats = Statistic.objects.filter(team_player=player).all()
         player.stats = stats

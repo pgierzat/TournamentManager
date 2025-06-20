@@ -232,14 +232,15 @@
                                                 <div class="card-body">
                                                     {% if disciplines %}
                                                     <div class="list-group">
-                                                        {% for discipline in disciplines %}
+                                                        {% for discipline, games in disciplines.items %}
                                                         <div class="list-group-item d-flex justify-content-between align-items-center">
                                                             <div>
-                                                                <i class="fas fa-trophy text-warning me-2"></i>
-                                                                {{ discipline.name }}
+                                                                {{ discipline }}
+                                                                {% if forloop.first %}
+                                                                    <i class="fas fa-star text-warning me-2"></i>
+                                                                {% endif %}
                                                             </div>
-                                                            <span class="badge bg-primary rounded-pill">{{ discipline.count }}
-                                                                games</span>
+                                                            <span class="badge bg-primary rounded-pill">{{ games }}</span>
                                                         </div>
                                                         {% endfor %}
                                                     </div>
