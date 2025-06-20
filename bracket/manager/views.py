@@ -163,7 +163,7 @@ def create_ladder_view(request):
             size = request.POST.get("tournament_size")
             start_size = request.POST.get("starting_team_size")
             bench_size = request.POST.get("bench_size")
-            score_depth = request.POST.get("score_depth")
+            result_depth = request.POST.get("result_depth")
             start_date = request.POST.get("start_date")
             end_date = request.POST.get("end_date")
             reg_deadline = request.POST.get("registration_deadline")
@@ -180,7 +180,7 @@ def create_ladder_view(request):
                 description=description,
                 tournament_mode="bracket",
                 size=size,
-                score_depth=score_depth,
+                result_depth=result_depth,
                 starting_size=start_size,
                 bench_size=bench_size,
                 start_date=start_date if start_date else None,
@@ -216,7 +216,7 @@ def create_laddergroups_view(request):
             teams_advancing = request.POST.get("teams_advancing")
             start_size = request.POST.get("starting_team_size")
             bench_size = request.POST.get("bench_size")
-            score_depth = request.POST.get("score_depth")
+            result_depth = request.POST.get("result_depth")
             start_date = request.POST.get("start_date")
             end_date = request.POST.get("end_date")
             reg_deadline = request.POST.get("registration_deadline")
@@ -235,7 +235,7 @@ def create_laddergroups_view(request):
                 size=size,
                 group_count=group_count,
                 teams_advancing=teams_advancing,
-                score_depth=score_depth,
+                result_depth=result_depth,
                 starting_size=start_size,
                 bench_size=bench_size,
                 start_date=start_date if start_date else None,
@@ -269,7 +269,7 @@ def create_league_view(request):
             size = request.POST.get("tournament_size")
             start_size = request.POST.get("starting_team_size")
             bench_size = request.POST.get("bench_size")
-            score_depth = request.POST.get("score_depth")
+            result_depth = request.POST.get("result_depth")
             points_win = request.POST.get("points_win")
             points_draw = request.POST.get("points_draw")
             points_loss = request.POST.get("points_loss")
@@ -292,7 +292,7 @@ def create_league_view(request):
                 points_win=points_win,
                 points_draw=points_draw,
                 points_loss=points_loss,
-                score_depth=score_depth,
+                result_depth=result_depth,
                 starting_size=start_size,
                 bench_size=bench_size,
                 start_date=start_date if start_date else None,
