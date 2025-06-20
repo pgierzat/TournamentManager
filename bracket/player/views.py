@@ -490,7 +490,7 @@ def game_view(request, game_id=None):
 
     # TODO Stats only for this match
     for player in chain(team1_players, team2_players):
-        stats = Statistic.objects.filter(team_player=player).all()
+        stats = Statistic.objects.filter(team_player=player, game=game).all()
         player.stats = stats
 
     available_statistics = StatisticType.objects.filter(discipline=game.tournament.discipline).all()

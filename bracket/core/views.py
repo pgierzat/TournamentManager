@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account, Game
-from core.models import FriendInvitation, Friend, TeamStateGame, Discipline, Team, TeamPlayer
+from core.models import FriendInvitation, Friend, TeamStateGame, Discipline, Team, TeamPlayer, Statistic
 from django.db.models import Q
 from core.services import game_result_for_team_player
 from django.core.serializers.json import DjangoJSONEncoder
@@ -134,15 +134,35 @@ def profile_view(request, user_id=None):
     played_disciplines = dict()
     last_games = []
     first_three = 3
+    disciplines_stats = {}
     for game in games_played:
         result = game_result_for_team_player(game.game, game.team_player)
+        discipline = game.game.tournament.discipline.name
+
+        # Add discipline if not in stats yet
+        if discipline not in disciplines_stats.keys():
+            disciplines_stats[discipline] = {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "stats": {}
+            }
+
+        disciplines_stats[discipline]["games"] += 1
+
+        # Add wins, draws and losses    
         if result == 1:
             wins += 1
+            disciplines_stats[discipline]["wins"] += 1
         elif result == 0:
             draws += 1
+            disciplines_stats[discipline]["draws"] += 1
         else:
             losses += 1
+            disciplines_stats[discipline]["losses"] += 1
 
+        # Add tournament id to tournaments set
         tournaments_played.add(game.game.tournament.id)
 
         # Consider optymalization, move discipline to game
@@ -161,6 +181,18 @@ def profile_view(request, user_id=None):
 
             first_three -= 1
 
+    # Statistics
+    statistics = Statistic.objects.filter(
+        team_player__player=player,
+    ).all()
+
+    for stat in statistics:
+        discipline = stat.statistic_type.discipline.name
+        stat_name = stat.statistic_type.name
+        disciplines_stats[discipline]["stats"][stat_name] = disciplines_stats[discipline]["stats"].get(stat_name, 0) + stat.value
+    
+    print(disciplines_stats)
+
     # Sorting disciplines starting from most played
     played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
 
@@ -170,6 +202,8 @@ def profile_view(request, user_id=None):
         {'label': 'Losses', 'value': losses, 'color': 'red'},
         {'label': 'Draws', 'value': draws, 'color': 'yellow'}
     ]
+
+
 
     context = {
         "profile_user": profile_user,
