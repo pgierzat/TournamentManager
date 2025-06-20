@@ -80,6 +80,7 @@ def get_longest_standing_member(team_id):
     return member
 
 def calculate_team_games_statistics(games):
+    # TODO caluclate real statistics
     no_games = len(games)
     won = 0
     lost = 0
@@ -168,3 +169,19 @@ def validate_result_format(result, depth):
 
     except Exception:
         return False
+    
+def get_winner_from_result(result):
+    first_depth_result = result["result"]
+
+    # Team1 won
+    if first_depth_result[0] > first_depth_result[1]:
+        return 1
+    
+    # Team2 won
+    if first_depth_result[1] > first_depth_result[0]:
+        return 2
+    
+    # Draw
+    return 0
+    
+    

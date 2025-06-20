@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from player.forms import TeamRoleForm
-from player.services import change_team_role, set_new_team_owner, calculate_team_games_statistics, validate_result_format
+from player.services import change_team_role, set_new_team_owner, calculate_team_games_statistics, validate_result_format, get_winner_from_result
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
 from itertools import groupby
 from operator import attrgetter
@@ -512,25 +512,25 @@ def save_game_result(request, game_id):
     
     if game.tournament.owner != account.player:
         return HttpResponse(status=403)
-        
+    
     # Save the result
     game.result = result
+
+    # Save winner
+    winner = get_winner_from_result(result)
+    game.winner = winner
+
     game.save()
 
     messages.success(request, "Result saved")
 
-    # Copy TeamTournamentStatus, if changing TeamStateGame inmplemented change here
+    # TODO Copy TeamTournamentStatus, if changing TeamStateGame inmplemented change here
     team_state_game = TeamStateGame.objects.filter(game=game).all()
     for state in team_state_game:
         state.delete()
     
-    
-    
     team1_state_tournament = TeamStateTournament.objects.filter(tournament_team=game.team1).all()
     team2_state_tournament = TeamStateTournament.objects.filter(tournament_team=game.team2).all()
-
-    print("team1", team1_state_tournament)
-    print("team2", team2_state_tournament)
     for state in chain(team1_state_tournament, team2_state_tournament):
         print(state)
         TeamStateGame.objects.create(
@@ -671,6 +671,5 @@ def team_tournament_view(request, team_id):
         "tournament": tournament,
         "players": team_state,
     }
-    print(context)
     
     return render(request, "tournament-team.html", context)
