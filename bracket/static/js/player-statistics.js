@@ -5,7 +5,9 @@ const STAT_EMOJIS = {
     'kills': '💀',
     'deaths': '☠️',
     'score': '🎯',
-    'blocks': '🛡️',
+    'aces': '☄️',
+    'blocks': '🧱',
+    'attacks': '🏐',
     'points': '📊'
 };
 
