@@ -190,9 +190,18 @@ def profile_view(request, user_id=None):
         discipline = stat.statistic_type.discipline.name
         stat_name = stat.statistic_type.name
         disciplines_stats[discipline]["stats"][stat_name] = disciplines_stats[discipline]["stats"].get(stat_name, 0) + stat.value
-    
-    print(disciplines_stats)
+    #TODO statistics per game, some staticts are not calculated
+    # Stats per game
+    disciplines_stats_per_game = {}
+    for discipline in disciplines_stats.keys():
+        disciplines_stats_per_game[discipline] = {}
+        for stat in disciplines_stats[discipline]["stats"]:
+            total_stat_value = disciplines_stats[discipline]["stats"][stat]
+            no_discipline_games = disciplines_stats[discipline]["games"]
+            disciplines_stats_per_game[discipline][stat] = f"{total_stat_value / no_discipline_games:.2f}"
 
+    print(disciplines_stats)
+    print(disciplines_stats_per_game)
     # Sorting disciplines starting from most played
     played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
 
@@ -219,7 +228,9 @@ def profile_view(request, user_id=None):
         "disciplines": played_disciplines,
         "last_games": last_games,
         "teams": player_teams,
-        "winrate_chart_data": json.dumps(winrate_chart_data, cls=DjangoJSONEncoder)
+        "winrate_chart_data": json.dumps(winrate_chart_data, cls=DjangoJSONEncoder),
+        "disciplines_stats": disciplines_stats,
+        "disciplines_stats_per_game": disciplines_stats_per_game        
     }
 
     return render(request, "core/profile.html", context)
