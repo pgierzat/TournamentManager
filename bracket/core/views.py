@@ -99,7 +99,7 @@ def profile_view(request, user_id=None):
             return redirect("core:index")
 
     try:
-        account = Account.objects.get(user=profile_user)
+        account = Account.objects.select_related('player').get(user=profile_user)
         player = account.player
     except (Account.DoesNotExist, Player.DoesNotExist):
         messages.error(request, "User profile not set up properly")
@@ -169,7 +169,11 @@ def profile_view(request, user_id=None):
         played_disciplines[game.game.tournament.discipline.name] = played_disciplines.get(game.game.tournament.discipline.name, 0) + 1       
 
         if first_three:
-            result = str(game.game.result["result"][0]) + ":" + str(game.game.result["result"][1])
+            if game.game.result and "result" in game.game.result:
+                result = f"{game.game.result['result'][0]}:{game.game.result['result'][1]}"
+            else:
+                result = "N/A"
+
             last_games.append({
                 "date": game.game.date,
                 "team1": game.game.team1.team.name,
@@ -200,8 +204,6 @@ def profile_view(request, user_id=None):
             no_discipline_games = disciplines_stats[discipline]["games"]
             disciplines_stats_per_game[discipline][stat] = f"{total_stat_value / no_discipline_games:.2f}"
 
-    print(disciplines_stats)
-    print(disciplines_stats_per_game)
     # Sorting disciplines starting from most played
     played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
 
