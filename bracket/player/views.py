@@ -5,7 +5,21 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
 from core.models import Player, Account
-from core.models import FriendInvitation, Friend, Team, JoinTeamRequest, TeamPlayer, Game, StatisticType, Statistic, Tournament, TeamStateGame, TeamStateTournament, TournamentTeam
+from core.models import (
+    FriendInvitation, 
+    Friend,
+    Team,
+    JoinTeamRequest,
+    TeamPlayer,
+    Game,
+    StatisticType,
+    Statistic,
+    Tournament,
+    TeamStateGame,
+    TeamStateTournament,
+    TournamentTeam,
+    JoinTournamentRequest,
+)
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
@@ -687,3 +701,56 @@ def team_tournament_view(request, team_id):
     }
     
     return render(request, "tournament-team.html", context)
+
+@login_required(login_url='core:login')   
+def accept_join_tournament_request_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+
+        join_request = JoinTournamentRequest.objects.filter(id=join_request_id).first()
+        #TODO tournament owner should be account not player, or add account to player model
+        tournament_owner_user = Account.objects.filter(player=join_request.tournament.owner).first().user
+        if tournament_owner_user != request.user:
+            messages.error(request, "You don't have permission to accept this request")
+            return redirect("core:index")
+        
+        try:
+            TournamentTeam.objects.create(
+                tournament=join_request.tournament,
+                team=join_request.team,
+                discipline=join_request.tournament.discipline
+                )
+            
+            join_request.delete()
+
+            messages.success(request, f"Team {join_request.team.name}'s request accepted")
+        except Exception as e:
+            messages.error(request, f"Error accepting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
+
+@login_required(login_url='core:login')   
+def reject_join_tournament_request_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+
+        join_request = JoinTournamentRequest.objects.filter(id=join_request_id).first()
+        #TODO tournament owner should be account not player, or add account to player model
+        tournament_owner_user = Account.objects.filter(player=join_request.tournament.owner).first().user
+        if tournament_owner_user != request.user:
+            messages.error(request, "You don't have permission to reject this request")
+            return redirect("core:index")
+        
+        try:
+            join_request.delete()
+            messages.error(request, f"{join_request.team.name}'s join request rejected")
+        except Exception as e:
+            messages.error(request, f"Error rejecting request: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")

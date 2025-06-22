@@ -10,6 +10,7 @@ from core.models import (
     Account,
     Player,
     Game,
+    JoinTournamentRequest
 )
 from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
@@ -41,9 +42,8 @@ def join_tournament_view(request):
     selected_type = request.GET.get("type", "")
 
     tournaments = Tournament.objects.filter(
-        is_public=True, status="registration"
+        status="registration"
     )
-    print(tournaments)
 
     if search_query:
         tournaments = tournaments.filter(name__icontains=search_query)
@@ -65,6 +65,7 @@ def join_tournament_view(request):
 
         try:
             tournament = Tournament.objects.get(id=tournament_id)
+            print(tournament.status)
             if tournament.status != "registration":
                 messages.error(request, "Registration for this tournament is closed.")
                 return redirect("manager:join-tournament")
@@ -103,7 +104,8 @@ def join_tournament_view(request):
                         request,
                         f"Your team doesn't have enough players. You need {tournament.starting_size} players.",
                     )
-                else:
+                elif tournament.is_public:
+                    # Join without request if tournament is public
                     tournament_team = TournamentTeam.objects.create(
                         tournament=tournament,
                         team=team,
@@ -119,7 +121,18 @@ def join_tournament_view(request):
                         request,
                         f"Your team '{team.name}' has been successfully registered for {tournament.name}!",
                     )
-
+                else:
+                    # Send request if tournament is not public
+                    JoinTournamentRequest.objects.create(
+                        team=team,
+                        tournament=tournament,
+                        status="pending"
+                    )
+                    messages.success(
+                        request,
+                        f"Request to join {tournament.name} tournament sent for team {team.name}!",
+                    )
+                
         except Tournament.DoesNotExist:
             messages.error(request, "Tournament not found.")
         except Team.DoesNotExist:
@@ -315,7 +328,6 @@ def create_league_view(request):
 def tournament_details_view(request, tournament_id):
     try:
         tournament = Tournament.objects.get(id=tournament_id)
-
         is_owner = False
         if hasattr(tournament, "owner"):
             is_owner = tournament.owner.nick == request.user.username
@@ -367,6 +379,12 @@ def tournament_details_view(request, tournament_id):
                 Q(status="scheduled") | Q(status="in_progress"),
             ).exists()
 
+        # Get pending requests to join tournament
+        join_requests = JoinTournamentRequest.objects.filter(
+            tournament=tournament,
+            status="pending"
+        )
+
         context = {
             "tournament": tournament,
             "is_owner": is_owner,
@@ -381,6 +399,7 @@ def tournament_details_view(request, tournament_id):
                 groups_games if tournament.tournament_mode == "bracket_groups" else {}
             ),
             "user_team_playing": user_team_playing,
+            "join_requests": join_requests
         }
 
         return render(request, "manager/tournament-details.html", context)
