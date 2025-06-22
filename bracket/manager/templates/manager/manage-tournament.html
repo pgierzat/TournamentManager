@@ -88,29 +88,23 @@
                                 {% endif %}
                             </span>
                         </div>
-                                            {% with teams=teams_by_tournament|get:tournament.id %}
-                                                <div class="mb-3">
-                                <div class="d-flex justify-content-between">
-                                    <span class="text-muted">Teams:</span>
-                                    <span class="fw-bold">{{ teams.count }}/{{ tournament.size }} teams</span>
-                                                    </div>
-                                                    <div class="progress mt-1" style="height: 5px;">
-                                                        <div class="progress-bar" role="progressbar"
-                                                            style="width: {% if tournament.size > 0 %}{% widthratio teams.count tournament.size 100 %}{% else %}0{% endif %}%;"
-                                                            aria-valuenow="{{ teams.count }}"
-                                                            aria-valuemin="0"
-                                                            aria-valuemax="{{ tournament.size }}">
-                                                        </div>
-                                                    </div>
+                        {% with teams=teams_by_tournament|get:tournament.id %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Teams:</span>
+                                <span class="fw-bold">{{ teams|length }}/{{ tournament.size }} teams</span>
                             </div>
-                                            {% endwith %}
-                        <div class="progress mb-3">
-                            <div class="progress-bar" role="progressbar"
-                                style="width: {% if tournament.size > 0 %}{% widthratio tournament.tournamentteam_set.count tournament.size 100 %}{% else %}0{% endif %}%;"
-                                aria-valuenow="{{ tournament.tournamentteam_set.count }}" aria-valuemin="0"
-                                aria-valuemax="{{ tournament.size }}">
+                            <div class="progress mt-1" style="height: 5px;">
+                                <div class="progress-bar" role="progressbar"
+                                    style="width: {% if tournament.size > 0 %}{% widthratio teams|length tournament.size 100 %}{% else %}0{% endif %}%;"
+                                    aria-valuenow="{{ teams|length }}"
+                                    aria-valuemin="0"
+                                    aria-valuemax="{{ tournament.size }}">
+                                </div>
                             </div>
                         </div>
+                        {% endwith %}
+
                         {% if tournament.description %}
                         <p class="card-text small mb-3">{{ tournament.description|truncatechars:100 }}</p>
                         {% endif %}
