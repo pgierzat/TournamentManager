@@ -6,16 +6,16 @@ INSERT INTO player_discipline_stats (
     games_played
 )
 SELECT
-    tp.player_id,
-    st.disciplines_idDiscipline AS discipline_id,
-    s.idStatisticType AS statistic_type_id,
-    SUM(s.value) AS total_value,
-    COUNT(DISTINCT s.idGame) AS games_played
+    tp."idPlayer",
+    st."disciplines_idDiscipline" AS discipline_id,
+    s."idStatisticType" AS statistic_type_id,
+    SUM(s."value") AS total_value,
+    COUNT(DISTINCT s."idGame") AS games_played
 FROM
     statistics s
 JOIN
-    statistic_types st ON st.id = s.idStatisticType
+    statistic_types st ON st."idStatisticType" = s."idStatisticType"
 JOIN
-    team_players tp ON tp.id = s.idTeamPlayer
+    team_players tp ON tp."idTeamPlayer" = s."idTeamPlayer"
 GROUP BY
-    tp.player_id, st.disciplines_idDiscipline, s.idStatisticType;
+    tp."idPlayer", st."disciplines_idDiscipline", s."idStatisticType";
