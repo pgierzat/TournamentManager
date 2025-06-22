@@ -1,5 +1,6 @@
 from core.models import TeamPlayer, Player, Team, Account
 from player.exceptions import VirtualPlayerCannotBeOwner, VirtualPlayerCannotBeManager
+from core.services import game_result_for_team
 import random
 
 
@@ -79,27 +80,45 @@ def get_longest_standing_member(team_id):
     member = TeamPlayer.objects.filter(team_id=team_id, role="member").order_by("date_joined").first()
     return member
 
-def calculate_team_games_statistics(games):
+def calculate_team_games_statistics(team, games):
     # TODO caluclate real statistics
     no_games = len(games)
-    won = 0
-    lost = 0
+    wins = 0
+    draws = 0
+    losses = 0
     first_depth_points_won = 0
     first_depth_points_lost = 0
     for game in games:
-        won += random.choice([0, 1])
-        first_depth_points_won += random.choice([0, 1, 2, 3])
-        first_depth_points_lost += random.choice([0, 1, 2, 3])
+        game_result = game_result_for_team(game, team)
 
-    lost = no_games - won
+        first_depth_result = game.result["result"]
+        winner_goals = max(first_depth_result)
+        loser_goals = min(first_depth_result)
 
+        match game_result:
+            case 1:
+                wins += 1
+                first_depth_points_won += winner_goals
+                first_depth_points_lost += loser_goals
+            case 0:
+                draws += 1
+                first_depth_points_won += winner_goals
+                first_depth_points_lost += loser_goals
+            case -1:
+                losses += 1
+                first_depth_points_won += loser_goals
+                first_depth_points_lost += winner_goals
+        
     summary = {
         "games": no_games,
-        "wins": won,
-        "losses": lost,
+        "wins": wins,
+        "draws": draws,
+        "losses": losses,
         "first_depth_points_won": first_depth_points_won,
         "first_depth_points_lost": first_depth_points_lost
     }
+
+    print(summary)
 
     return summary
 

@@ -183,19 +183,19 @@ def team_view(request, team_id=None):
         return redirect("core:index")
     
     # Statistics
-
+    # Only completed status
     team_games = Game.objects.filter(
-        Q(team1__team_id = team_id) | Q(team2__team_id = team_id)
-    ).order_by("tournament__discipline__name")
+        Q(status="completed") & (Q(team1__team_id = team_id) | Q(team2__team_id = team_id))
+    ).order_by("tournament__discipline__name").all()
 
     disciplines_games = {
         discipline: list(group) for discipline, group in groupby(team_games, key=attrgetter("tournament.discipline.name"))
     }
 
     statistics = {
-        discipline: calculate_team_games_statistics(statistics) for discipline, statistics in disciplines_games.items()
+        discipline: calculate_team_games_statistics(team, statistics) for discipline, statistics in disciplines_games.items()
     }
-    statistics["total"] = calculate_team_games_statistics(team_games)
+    statistics["total"] = calculate_team_games_statistics(team, team_games)
 
     print(statistics)
 
@@ -256,19 +256,17 @@ def manage_team_view(request, team_id=None):
     # Statistics
 
     team_games = Game.objects.filter(
-        Q(team1__team_id = team_id) | Q(team2__team_id = team_id)
-    ).order_by("tournament__discipline__name")
+        Q(status="completed") & (Q(team1__team_id = team_id) | Q(team2__team_id = team_id))
+    ).order_by("tournament__discipline__name").all()
 
     disciplines_games = {
         discipline: list(group) for discipline, group in groupby(team_games, key=attrgetter("tournament.discipline.name"))
     }
 
     statistics = {
-        discipline: calculate_team_games_statistics(statistics) for discipline, statistics in disciplines_games.items()
+        discipline: calculate_team_games_statistics(team, statistics) for discipline, statistics in disciplines_games.items()
     }
-    statistics["total"] = calculate_team_games_statistics(team_games)
-
-    print(statistics)
+    statistics["total"] = calculate_team_games_statistics(team, team_games)
 
     context = {
         "team": team,
@@ -533,6 +531,9 @@ def save_game_result(request, game_id):
     
     # Save the result
     game.result = result
+
+    # Change game status
+    game.status = "completed"
 
     # Save winner
     winner = get_winner_from_result(result)
