@@ -1,7 +1,6 @@
-from core.exceptions import TeamPlayerNotPlayedInGameException, GameWithNoResultException
+from core.exceptions import TeamNotPlayedInGameException, TeamPlayerNotPlayedInGameException, GameWithNoResultException
 
-def game_result_for_team_player(game, team_player):
-    player_team = team_player.team
+def game_result_for_team(game, team):
     game_winner = game.winner
     
     # 1 for win, 0 for draw, -1 for lost
@@ -15,9 +14,16 @@ def game_result_for_team_player(game, team_player):
         case _:
             raise GameWithNoResultException(game)
         
-    if player_team == game.team1.team:
+    if team == game.team1.team:
         return game_result
-    if player_team == game.team2.team:
+    if team == game.team2.team:
         return -game_result
-    raise TeamPlayerNotPlayedInGameException(player_id=team_player.id, game_id=game.id)
+    raise TeamNotPlayedInGameException(player_id=team.id, game_id=game.id)
+
+def game_result_for_team_player(game, team_player):
+    player_team = team_player.team
     
+    try:
+        game_result_for_team(game, player_team)
+    except TeamNotPlayedInGameException:
+        raise TeamPlayerNotPlayedInGameException
