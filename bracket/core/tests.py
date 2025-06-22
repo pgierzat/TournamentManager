@@ -531,3 +531,39 @@ class TeamsViewTest(BaseTestCase):
         
         self.assertEqual(response.status_code, 200)
 
+
+class EdgeCaseTests(BaseTestCase):
+    """Test edge cases and error conditions"""
+    
+    def test_profile_view_user_without_account(self):
+        """Test profile view for user without proper account setup"""
+        # Create user without account
+        user_no_account = User.objects.create_user(
+            username='noaccountuser',
+            email='noaccount@example.com',
+            password='testpass123'
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get(f'/profile/{user_no_account.id}/')
+        
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('not set up properly' in str(m) for m in messages))
+        self.assertRedirects(response, '/')
+        
+    def test_friends_view_user_without_account(self):
+        """Test friends view for user without proper account setup"""
+        # Create user without account
+        user_no_account = User.objects.create_user(
+            username='noaccountuser',
+            email='noaccount@example.com',
+            password='testpass123'
+        )
+        
+        self.client.login(username='noaccountuser', password='testpass123')
+        response = self.client.get('/friends/')
+        
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any("don't have an account" in str(m) for m in messages))
+        self.assertRedirects(response, '/')
+
