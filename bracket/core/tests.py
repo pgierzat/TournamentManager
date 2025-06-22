@@ -428,3 +428,77 @@ class FriendsViewTest(BaseTestCase):
         self.assertFalse(Friend.objects.filter(
             id=friendship.id
         ).exists())
+
+
+class SendFriendRequestViewTest(BaseTestCase):
+    
+    def test_send_friend_request_requires_login(self):
+        """Test that sending friend request requires login"""
+        response = self.client.post('/send-friend-request/', {
+            'user_id': self.user2.id
+        })
+        self.assertRedirects(response, '/login/?next=/send-friend-request/')
+        
+    def test_send_friend_request_successful(self):
+        """Test successful friend request sending"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/send-friend-request/', {
+            'user_id': self.user2.id
+        })
+        
+        self.assertRedirects(response, reverse('core:friends'))
+        
+        # Check if invitation was created
+        self.assertTrue(FriendInvitation.objects.filter(
+            inviting=self.account1,
+            invited=self.account2,
+            status='pending'
+        ).exists())
+        
+    def test_send_friend_request_already_friends(self):
+        """Test sending friend request when already friends"""
+        # Make users friends first
+        Friend.objects.create(friend1=self.account1, friend2=self.account2)
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/send-friend-request/', {
+            'user_id': self.user2.id
+        })
+        
+        self.assertRedirects(response, reverse('core:friends'))
+        
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('already friends' in str(m) for m in messages))
+        
+    def test_send_friend_request_already_pending(self):
+        """Test sending friend request when one already exists"""
+        # Create existing pending invitation
+        FriendInvitation.objects.create(
+            inviting=self.account1,
+            invited=self.account2,
+            status='pending'
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/send-friend-request/', {
+            'user_id': self.user2.id
+        })
+        
+        self.assertRedirects(response, reverse('core:friends'))
+        
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('already exists' in str(m) for m in messages))
+        
+    def test_send_friend_request_nonexistent_user(self):
+        """Test sending friend request to nonexistent user"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/send-friend-request/', {
+            'user_id': 999
+        })
+        
+        self.assertRedirects(response, reverse('core:friends'))
+        
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('User not found' in str(m) for m in messages))
+
+
