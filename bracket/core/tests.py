@@ -502,3 +502,32 @@ class SendFriendRequestViewTest(BaseTestCase):
         self.assertTrue(any('User not found' in str(m) for m in messages))
 
 
+class TournamentsViewTest(BaseTestCase):
+    
+    def test_tournaments_view_requires_login(self):
+        """Test that tournaments view requires login"""
+        response = self.client.get('/tournaments/')
+        self.assertRedirects(response, '/login/?next=/tournaments/')
+        
+    def test_tournaments_view_authenticated(self):
+        """Test tournaments view for authenticated user"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/tournaments/')
+        
+        self.assertEqual(response.status_code, 200)
+
+
+class TeamsViewTest(BaseTestCase):
+    
+    def test_teams_view_requires_login(self):
+        """Test that teams view requires login"""
+        response = self.client.get('/teams/')
+        self.assertRedirects(response, '/login/?next=/teams/')
+        
+    def test_teams_view_authenticated(self):
+        """Test teams view for authenticated user"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/teams/')
+        
+        self.assertEqual(response.status_code, 200)
+
