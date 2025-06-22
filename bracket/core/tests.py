@@ -567,3 +567,67 @@ class EdgeCaseTests(BaseTestCase):
         self.assertTrue(any("don't have an account" in str(m) for m in messages))
         self.assertRedirects(response, '/')
 
+
+class IntegrationTests(BaseTestCase):
+    """Integration tests for complex workflows"""
+    
+    def test_complete_friend_workflow(self):
+        """Test complete friend request workflow"""
+        # User1 searches for User2
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/friends/', {'query': 'testuser2'})
+        self.assertEqual(len(response.context['search_results']), 1)
+        
+        # User1 sends friend request to User2
+        response = self.client.post('/send-friend-request/', {
+            'user_id': self.user2.id
+        })
+        self.assertRedirects(response, reverse('core:friends'))
+        
+        # User2 logs in and sees pending invitation
+        self.client.login(username='testuser2', password='testpass123')
+        response = self.client.get('/friends/')
+        self.assertEqual(len(response.context['pending_invitations']), 1)
+        
+        # User2 accepts the invitation
+        invitation = FriendInvitation.objects.get(
+            inviting=self.account1,
+            invited=self.account2
+        )
+        response = self.client.post('/friends/', {
+            'accept_invitation': True,
+            'invitation_id': invitation.id
+        })
+        
+        # Verify friendship was created
+        self.assertTrue(Friend.objects.filter(
+            friend1=self.account1,
+            friend2=self.account2
+        ).exists())
+        
+        # User1 can now see User2 as friend
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/friends/')
+        self.assertIn(self.user2, response.context['friend_users'])
+        
+    def test_user_registration_and_profile_access(self):
+        """Test complete user registration and profile access workflow"""
+        # Register new user
+        response = self.client.post('/register/', {
+            'inputUsername': 'newuser',
+            'inputEmail': 'newuser@example.com',
+            'inputPassword': 'newpass123',
+            'inputPasswordConfirm': 'newpass123',
+            'inputFirstName': 'New',
+            'inputLastName': 'User',
+            'inputBirthDate': '1992-01-01'
+        })
+        
+        # Should redirect to home after successful registration
+        self.assertRedirects(response, '/')
+        
+        # User should be able to access their profile
+        self.client.login(username='newuser', password='newpass123')
+        response = self.client.get('/profile/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'newuser')
