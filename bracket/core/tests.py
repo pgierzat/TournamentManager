@@ -106,3 +106,81 @@ class LoginViewTest(BaseTestCase):
         self.assertRedirects(response, '/')
 
 
+class RegisterViewTest(BaseTestCase):
+    
+    def test_register_view_get(self):
+        """Test register view renders correctly"""
+        response = self.client.get('/register/')
+        self.assertEqual(response.status_code, 200)
+        
+    def test_register_successful(self):
+        """Test successful user registration"""
+        response = self.client.post('/register/', {
+            'inputUsername': 'newuser',
+            'inputEmail': 'newuser@example.com',
+            'inputPassword': 'newpass123',
+            'inputPasswordConfirm': 'newpass123',
+            'inputFirstName': 'New',
+            'inputLastName': 'User',
+            'inputBirthDate': '1992-01-01'
+        })
+        
+        # Check if user was created
+        self.assertTrue(User.objects.filter(username='newuser').exists())
+        # Check if player was created
+        self.assertTrue(Player.objects.filter(nick='newuser').exists())
+        # Check if account was created
+        user = User.objects.get(username='newuser')
+        self.assertTrue(Account.objects.filter(user=user).exists())
+        
+        self.assertRedirects(response, '/')
+        
+    def test_register_password_mismatch(self):
+        """Test registration with password mismatch"""
+        response = self.client.post('/register/', {
+            'inputUsername': 'newuser',
+            'inputEmail': 'newuser@example.com',
+            'inputPassword': 'newpass123',
+            'inputPasswordConfirm': 'differentpass',
+            'inputFirstName': 'New',
+            'inputLastName': 'User',
+            'inputBirthDate': '1992-01-01'
+        })
+        
+        self.assertEqual(response.status_code, 200)
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('Passwords do not match' in str(m) for m in messages))
+        
+    def test_register_existing_username(self):
+        """Test registration with existing username"""
+        response = self.client.post('/register/', {
+            'inputUsername': 'testuser1',  # Already exists
+            'inputEmail': 'different@example.com',
+            'inputPassword': 'newpass123',
+            'inputPasswordConfirm': 'newpass123',
+            'inputFirstName': 'New',
+            'inputLastName': 'User',
+            'inputBirthDate': '1992-01-01'
+        })
+        
+        self.assertEqual(response.status_code, 200)
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('Username already exists' in str(m) for m in messages))
+        
+    def test_register_existing_email(self):
+        """Test registration with existing email"""
+        response = self.client.post('/register/', {
+            'inputUsername': 'differentuser',
+            'inputEmail': 'test1@example.com',  # Already exists
+            'inputPassword': 'newpass123',
+            'inputPasswordConfirm': 'newpass123',
+            'inputFirstName': 'New',
+            'inputLastName': 'User',
+            'inputBirthDate': '1992-01-01'
+        })
+        
+        self.assertEqual(response.status_code, 200)
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('Email already exists' in str(m) for m in messages))
+
+
