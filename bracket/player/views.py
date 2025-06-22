@@ -370,10 +370,6 @@ def leave_team_view(request):
         user_team_player.delete()  
         messages.success(request, f"You left {team.name} team")
 
-        # except Exception as e:
-        #     messages.error(request, f"Error during removing player {user_team_player.player.nick} from team {team.name}")
-            # TODO wsadzić to w try i przetestować, zastanwoic sie czy wszystko jest obsłuozne
-
         return redirect(next_url if next_url else "core:index")
     
     return redirect("core:index")
@@ -486,7 +482,6 @@ def game_view(request, game_id=None):
     team1_players = TeamPlayer.objects.filter(team=game.team1.team).all()
     team2_players = TeamPlayer.objects.filter(team=game.team2.team).all()
 
-    # TODO Stats only for this match
     for player in chain(team1_players, team2_players):
         stats = Statistic.objects.filter(team_player=player, game=game).all()
         player.stats = stats

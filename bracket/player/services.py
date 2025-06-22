@@ -81,7 +81,6 @@ def get_longest_standing_member(team_id):
     return member
 
 def calculate_team_games_statistics(team, games):
-    # TODO caluclate real statistics
     no_games = len(games)
     wins = 0
     draws = 0

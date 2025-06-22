@@ -190,7 +190,6 @@ def profile_view(request, user_id=None):
         discipline = stat.statistic_type.discipline.name
         stat_name = stat.statistic_type.name
         disciplines_stats[discipline]["stats"][stat_name] = disciplines_stats[discipline]["stats"].get(stat_name, 0) + stat.value
-    #TODO statistics per game, some staticts are not calculated
     # Stats per game
     disciplines_stats_per_game = {}
     for discipline in disciplines_stats.keys():
