@@ -23,16 +23,6 @@
                     </div>
                 </div>
             <div class="card-body">
-                {% if messages %}
-                {% for message in messages %}
-                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show auto-close"
-                    role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"
-                        aria-label="Close"></button>
-                </div>
-                {% endfor %}
-                {% endif %}
 
                 {% if no_teams == 0%}
                 <!-- No team -->

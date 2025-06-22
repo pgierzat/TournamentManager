@@ -16,17 +16,6 @@
                     <h5 class="text-center font-weight-light text-secondary">{{ date }}</h5>
                 </div>
                 <div class="card-body">
-                    {% if messages %}
-                            {% for message in messages %}
-                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show auto-close"
-                                role="alert">
-                                {{ message }}
-                                <button type="button" class="btn-close my-auto" data-bs-dismiss="alert"
-                                    aria-label="Close"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-
                     <!-- Hidden element for existing result data -->
                     <div id="existing-result-data" style="display: none;">
                         {% if result %}{{ result|safe }}{% endif %}
