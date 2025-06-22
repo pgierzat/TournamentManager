@@ -1,11 +1,24 @@
 #!/bin/bash
 set -e
 
-DATA_DIR="./.pg/pgdata"
 DUMP_FILE="data.json"
 
-if [ ! -d "$DATA_DIR/base" ]; then
-  echo "🧱 Pierwsze uruchomienie: brak danych w pgdata — uruchamiam pełne setup..."
+# Parse command line arguments
+RELOAD=false
+for arg in "$@"; do
+  case $arg in
+    -r|--reload)
+      RELOAD=true
+      shift
+      ;;
+    *)
+      # Unknown option
+      ;;
+  esac
+done
+
+if [ "$RELOAD" = true ]; then
+  echo "🔄 Flaga --reload wykryta: wymuszam pełne setup..."
   docker-compose up -d
 
   echo "⏳ Czekam 5 sekund, aż baza się uruchomi..."
