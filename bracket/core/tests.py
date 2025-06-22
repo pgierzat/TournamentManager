@@ -184,3 +184,123 @@ class RegisterViewTest(BaseTestCase):
         self.assertTrue(any('Email already exists' in str(m) for m in messages))
 
 
+class ProfileViewTest(BaseTestCase):
+    
+    def setUp(self):
+        super().setUp()
+        # Create some test data for profile statistics
+        self.team = Team.objects.create(owner=self.account1, name='Test Team')
+        self.team2 = Team.objects.create(owner=self.account2, name='Test Team2')
+        self.team_player = TeamPlayer.objects.create(
+            player=self.player1,
+            team=self.team,
+            role='owner'
+        )
+        
+        # Create tournament and games for statistics
+        self.tournament = Tournament.objects.create(
+            owner=self.player1,
+            name='Test Tournament',
+            discipline=self.discipline,
+            size=8,
+            starting_size=11
+        )
+        
+        self.tournament_team = TournamentTeam.objects.create(
+            tournament=self.tournament,
+            team=self.team,
+            discipline=self.discipline
+        )
+
+        self.tournament_team2 = TournamentTeam.objects.create(
+            tournament=self.tournament,
+            team=self.team2,
+            discipline=self.discipline
+        )
+        
+    def test_profile_view_requires_login(self):
+        """Test that profile view requires login"""
+        response = self.client.get('/profile/')
+        self.assertRedirects(response, '/login/?next=/profile/')
+        
+    def test_own_profile_view(self):
+        """Test viewing own profile"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/profile/')
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'testuser1')
+        self.assertTrue(response.context['is_own_profile'])
+        
+    def test_other_user_profile_view(self):
+        """Test viewing another user's profile"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get(f'/profile/{self.user2.id}/')
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'testuser2')
+        self.assertFalse(response.context['is_own_profile'])
+        
+    def test_profile_view_nonexistent_user(self):
+        """Test viewing profile of nonexistent user"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/profile/999/')
+        
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('User not found' in str(m) for m in messages))
+        self.assertRedirects(response, '/')
+        
+    def test_profile_statistics_display(self):
+        """Test that profile statistics are calculated correctly"""
+        # Create a game with result
+        game = Game.objects.create(
+            tournament=self.tournament,
+            team1=self.tournament_team,
+            team2=self.tournament_team2,
+            date=date.today(),
+            result={'result': [2, 1]},  # Win for team1
+            winner=1
+        )
+        
+        # Create team state game
+        TeamStateGame.objects.create(
+            game=game,
+            tournament_team=self.tournament_team,
+            team_player=self.team_player,
+            status='played'
+        )
+        
+        # Create statistic type and statistic
+        stat_type = StatisticType.objects.create(
+            name='Goals',
+            discipline=self.discipline
+        )
+        
+        Statistic.objects.create(
+            statistic_type=stat_type,
+            value=2.0,
+            game=game,
+            team_player=self.team_player
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/profile/')
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['games'], 1)
+        self.assertEqual(response.context['wins'], 1)
+        self.assertEqual(response.context['draws'], 0)
+        self.assertEqual(response.context['losses'], 0)
+        
+    def test_profile_friend_status(self):
+        """Test friend status display on profile"""
+        # Make users friends
+        Friend.objects.create(friend1=self.account1, friend2=self.account2)
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get(f'/profile/{self.user2.id}/')
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['is_friend'])
+
+
