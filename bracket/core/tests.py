@@ -304,3 +304,127 @@ class ProfileViewTest(BaseTestCase):
         self.assertTrue(response.context['is_friend'])
 
 
+class FriendsViewTest(BaseTestCase):
+    
+    def test_friends_view_requires_login(self):
+        """Test that friends view requires login"""
+        response = self.client.get('/friends/')
+        self.assertRedirects(response, '/login/?next=/friends/')
+        
+    def test_friends_view_get(self):
+        """Test friends view renders correctly"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/friends/')
+        
+        self.assertEqual(response.status_code, 200)
+        
+    def test_friends_list_display(self):
+        """Test that friends are displayed correctly"""
+        # Make users friends
+        Friend.objects.create(friend1=self.account1, friend2=self.account2)
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/friends/')
+        
+        self.assertEqual(response.status_code, 200)
+        friend_users = response.context['friend_users']
+        self.assertIn(self.user2, friend_users)
+        
+    def test_pending_invitations_display(self):
+        """Test that pending friend invitations are displayed"""
+        # Create pending invitation
+        FriendInvitation.objects.create(
+            inviting=self.account2,
+            invited=self.account1,
+            status='pending'
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/friends/')
+        
+        self.assertEqual(response.status_code, 200)
+        pending_invitations = response.context['pending_invitations']
+        self.assertEqual(len(pending_invitations), 1)
+        
+    def test_friend_search(self):
+        """Test friend search functionality"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/friends/', {'query': 'testuser2'})
+        
+        self.assertEqual(response.status_code, 200)
+        search_results = response.context['search_results']
+        self.assertEqual(len(search_results), 1)
+        self.assertEqual(search_results[0]['user'], self.user2)
+        
+    def test_accept_friend_invitation(self):
+        """Test accepting friend invitation"""
+        invitation = FriendInvitation.objects.create(
+            inviting=self.account2,
+            invited=self.account1,
+            status='pending'
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/friends/', {
+            'accept_invitation': True,
+            'invitation_id': invitation.id
+        })
+        
+        self.assertEqual(response.status_code, 200)
+        
+        # Check if friendship was created
+        self.assertTrue(Friend.objects.filter(
+            friend1=self.account2,
+            friend2=self.account1
+        ).exists())
+        
+        # Check if invitation status was updated
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, 'accepted')
+        
+    def test_reject_friend_invitation(self):
+        """Test rejecting friend invitation"""
+        invitation = FriendInvitation.objects.create(
+            inviting=self.account2,
+            invited=self.account1,
+            status='pending'
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/friends/', {
+            'reject_invitation': True,
+            'invitation_id': invitation.id
+        })
+        
+        self.assertEqual(response.status_code, 200)
+        
+        # Check if invitation status was updated
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, 'rejected')
+        
+        # Check that no friendship was created
+        self.assertFalse(Friend.objects.filter(
+            friend1=self.account2,
+            friend2=self.account1
+        ).exists())
+        
+    def test_remove_friend(self):
+        """Test removing a friend"""
+        # Create friendship
+        friendship = Friend.objects.create(
+            friend1=self.account1,
+            friend2=self.account2
+        )
+        
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.post('/friends/', {
+            'remove_friend': True,
+            'friend_id': self.user2.id
+        })
+        
+        self.assertEqual(response.status_code, 200)
+        
+        # Check if friendship was removed
+        self.assertFalse(Friend.objects.filter(
+            id=friendship.id
+        ).exists())
