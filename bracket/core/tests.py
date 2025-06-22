@@ -56,3 +56,53 @@ class BaseTestCase(TestCase):
         # Create discipline for testing
         self.discipline = Discipline.objects.create(name='Football')
 
+
+class IndexViewTest(BaseTestCase):
+    
+    def test_index_view(self):
+        """Test the index view renders correctly"""
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'core/index.html')
+
+
+class LoginViewTest(BaseTestCase):
+    
+    def test_login_view_get(self):
+        """Test login view renders correctly"""
+        response = self.client.get('/login/')
+        self.assertEqual(response.status_code, 200)
+        
+    def test_login_successful(self):
+        """Test successful login with username"""
+        response = self.client.post('/login/', {
+            'inputEmail': 'testuser1',
+            'inputPassword': 'testpass123'
+        })
+        self.assertRedirects(response, '/')
+        
+    def test_login_with_email_successful(self):
+        """Test successful login with email"""
+        response = self.client.post('/login/', {
+            'inputEmail': 'test1@example.com',
+            'inputPassword': 'testpass123'
+        })
+        self.assertRedirects(response, '/')
+        
+    def test_login_invalid_credentials(self):
+        """Test login with invalid credentials"""
+        response = self.client.post('/login/', {
+            'inputEmail': 'testuser1',
+            'inputPassword': 'wrongpassword'
+        })
+        self.assertEqual(response.status_code, 200)
+        messages = list(get_messages(response.wsgi_request))
+        self.assertTrue(any('Invalid email/username or password' in str(m) for m in messages))
+    
+    def test_logout_view(self):
+        """Test logout functionality"""
+        self.client.login(username='testuser1', password='testpass123')
+        response = self.client.get('/logout/')
+        self.assertRedirects(response, '/')
+
+
