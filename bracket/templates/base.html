@@ -17,7 +17,6 @@
 </head>
 
 <body class="sb-nav-fixed">
-    {% include "partials/messages.html" %}
     <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
         <!-- Navbar Brand-->
         <a class="navbar-brand ps-3" href="{% url 'core:index' %}">Bracket</a>
@@ -131,15 +130,7 @@
         <div id="layoutSidenav_content" class="d-flex flex-column min-vh-100">
             <main class="flex-grow-1">
                 <div class="container-fluid px-4">
-                    {% if messages %}
-                    {% for message in messages %}
-                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show mt-3"
-                        role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                    {% endfor %}
-                    {% endif %}
+                 {% include "partials/messages.html" %}
 
                     {% block content %}
                     <!-- Content goes here -->
