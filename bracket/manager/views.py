@@ -384,12 +384,13 @@ def tournament_details_view(request, tournament_id):
             tournament=tournament,
             status="pending"
         )
-
+        user_team_ids = user_teams.values_list("id", flat=True)
         context = {
             "tournament": tournament,
             "is_owner": is_owner,
             "is_participating": is_participating,
             "user_teams": user_teams,
+            "user_teams_ids":user_team_ids,
             "teams": teams,
             "games": games,
             "ordered_rounds": (
