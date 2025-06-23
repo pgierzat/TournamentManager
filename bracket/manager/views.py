@@ -613,17 +613,23 @@ def manage_tournament_view(request):
     )
 
     participating_tournament_ids = tournament_teams.values_list("tournament_id", flat=True)
-    participating_tournaments = Tournament.objects.filter(
+    participating_tournaments = Tournament.objects.select_related(
+        "discipline", "owner"
+    ).filter(
         id__in=participating_tournament_ids
     ).exclude(status__in=["completed", "cancelled"]).distinct().order_by("-start_date")
 
-    completed_tournaments = Tournament.objects.filter(
+    completed_tournaments = Tournament.objects.select_related(
+        "discipline"
+    ).filter(
         Q(owner=user_player) | Q(teams__team__in=player_team_ids)
     ).filter(
         status__in=["completed", "cancelled"]
     ).distinct().order_by("-end_date")
 
-    owned_tournaments = Tournament.objects.filter(owner=user_player).annotate(
+    owned_tournaments = Tournament.objects.select_related(
+        "discipline"
+    ).filter(owner=user_player).annotate(
         teams_count=Count("teams")
     ).prefetch_related(
         Prefetch("teams", queryset=TournamentTeam.objects.select_related("team"))
