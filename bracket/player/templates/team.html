@@ -248,7 +248,7 @@
                 <h5 class="modal-title" id="inviteTournamentModalLabel">Invite Team to Tournament</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{% url 'player:join_tournament_request' %}" method="post">
+            <form action="{% url 'player:sent_tournament_invitation' %}" method="post">
                 {% csrf_token %}
                 <div class="modal-body">
                     <input type="hidden" name="team_id" value="{{ team.id }}">

@@ -102,11 +102,11 @@
                     </div>
                 </div>
                 <!-- Join requests section -->
-                {% if join_requests %}
+                {% if join_team_requests %}
                 <div class="card mb-4">
                     <div class="card-header">
                         <i class="fas fa-envelope me-1"></i>
-                        Join requests ({{ join_requests|length }})
+                        Join requests ({{ join_team_requests|length }})
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
@@ -118,7 +118,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {% for join_request in join_requests %}
+                                    {% for join_request in join_team_requests %}
                                     <tr>
                                         <td>{{ join_request.player.nick }}</td>
                                         <td>
@@ -155,9 +155,64 @@
                     </div>
                 </div>
                 {% endif %}
+                <!-- Join tournament requests section -->
+                {% if tournament_invitations %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="fas fa-trophy me-1"></i>
+                        Tournament invitations ({{ tournament_invitations|length }})
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Tournament</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for invitation in tournament_invitations %}
+                                    <tr>
+                                        <td>{{ invitation.tournament.name }}</td>
+                                        <td>
+                                            <form action="{% url 'player:accept_tournament_invitation' %}" method="post"
+                                                style="display:inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="request_id"
+                                                    value="{{ invitation.id }}">
+                                                <input type="hidden" name="next"
+                                                    value="{{ request.get_full_path }}">
+                                                <button type="submit" name="accept_request"
+                                                    class="btn btn-sm btn-success">
+                                                    <i class="fas fa-check"></i> Accept
+                                                </button>
+                                            </form>
+                                            <form action="{% url 'player:reject_tournament_invitation' %}" method="post"
+                                                style="display:inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="request_id"
+                                                    value="{{ invitation.id }}">
+                                                <input type="hidden" name="next"
+                                                    value="{{ request.get_full_path }}">
+                                                <button type="submit" name="reject_request"
+                                                    class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-times"></i> Reject
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
             </div>
         
-        <!-- Team Statistics Section - Added from team.html -->
+        {% if statistics.total.games %}
+        <!-- Team Statistics Section -->
         <div class="card mt-2">
             <div class="card-header text-center">
                 <h3>Team Statistics</h3>
@@ -280,6 +335,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

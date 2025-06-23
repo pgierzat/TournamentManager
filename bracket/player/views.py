@@ -4,6 +4,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
+from manager.services import add_team_to_tournament, check_tournament_registration_deadline
 from core.models import Player, Account
 from core.models import (
     FriendInvitation, 
@@ -270,8 +271,15 @@ def manage_team_view(request, team_id=None):
         messages.error(request, "Team without owner")
         return redirect("core:index")
     
-    join_requests = JoinTeamRequest.objects.filter(team=team).all()
+    # Join team requests
+    join_team_requests = JoinTeamRequest.objects.filter(team=team).all()
     
+    # Tournament invitations
+    tournament_invitations = JoinTournamentRequest.objects.filter(
+        team=team,
+        status="pending"
+    ).all()
+
     # Statistics
 
     team_games = Game.objects.filter(
@@ -290,7 +298,8 @@ def manage_team_view(request, team_id=None):
     context = {
         "team": team,
         "team_players": team_players,
-        "join_requests": join_requests,
+        "join_team_requests": join_team_requests,
+        "tournament_invitations": tournament_invitations,
         "statistics" : statistics
     }
 
@@ -716,6 +725,7 @@ def accept_join_tournament_request_view(request):
         join_request = JoinTournamentRequest.objects.filter(id=join_request_id).first()
         #TODO tournament owner should be account not player, or add account to player model
         tournament_owner_user = Account.objects.filter(player=join_request.tournament.owner).first().user
+        print("tournament owner", tournament_owner_user.first_name, request.user.first_name)
         if tournament_owner_user != request.user:
             messages.error(request, "You don't have permission to accept this request")
             return redirect("core:index")
@@ -759,9 +769,9 @@ def reject_join_tournament_request_view(request):
         return redirect(next_url if next_url else "core:index")
     
     return redirect("core:index")
-
+# TODO pozmieniac nazwy i table
 @login_required(login_url='core:login')
-def join_tournament_request_view(request):
+def sent_tournament_invitation_view(request):
     if request.method == "POST":
         user = request.user
         account = Account.objects.filter(user=user).first()
@@ -804,3 +814,84 @@ def join_tournament_request_view(request):
         messages.success(request, f"Invitation for {tournament.name} sent to {team.name}")
 
     return redirect(next)
+
+@login_required(login_url='core:login')   
+def accept_tournament_invitation_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next") # check if it is passed
+
+        join_request = JoinTournamentRequest.objects.filter(id=join_request_id).first()
+        if join_request.team.owner.user != request.user:
+            messages.error(request, "You don't haver permission to accept this request")
+            return redirect("core:index")
+        
+        try:
+            tournament = Tournament.objects.get(id=join_request.tournament.id)
+
+            if tournament.status != "registration":
+                messages.error(request, "Registration for this tournament is closed.")
+                return redirect(next_url)
+            
+            check_tournament_registration_deadline(request, tournament, next_url)
+
+            team = Team.objects.get(id=join_request.team.id)
+            if TournamentTeam.objects.filter(tournament=tournament, team=team).exists():
+                join_request.delete()
+                messages.error(
+                    request,
+                    f"Your team '{team.name}' is already registered for this tournament.",
+                )
+            else:
+                team_players = TeamPlayer.objects.filter(team=team).all()
+                print(len(team_players), tournament.starting_size)
+                print(len(team_players) < tournament.starting_size)
+                if len(team_players) > tournament.starting_size:
+                    # Join without request if tournament is public
+                    add_team_to_tournament(team, team_players, tournament)
+                    join_request.delete()
+                    messages.success(
+                        request,
+                        f"Your team '{team.name}' has been successfully registered for {tournament.name}!",
+                    )
+                else:
+                    messages.error(
+                        request,
+                        f"Your team doesn't have enough players. You need {tournament.starting_size} players.",
+                    )
+                            
+        except Tournament.DoesNotExist:
+            join_request.delete()
+            messages.error(request, "Tournament not found.")
+        except Team.DoesNotExist:
+            join_request.delete()
+            messages.error(request, "Team not found.")
+        except Exception as e:
+            join_request.delete()
+            messages.error(request, f"Error joining tournament: {str(e)}")
+
+        return redirect(next_url)
+    
+    return redirect("core:index")
+
+@login_required(login_url='core:login')   
+def reject_tournament_invitation_view(request):
+    if request.method == "POST":
+        join_request_id = request.POST.get("request_id")
+        next_url = request.POST.get("next")
+
+        join_request = JoinTournamentRequest.objects.filter(id=join_request_id).first()
+        if join_request.team.owner.user != request.user:
+            messages.error(request, "You don't haver permission to reject this request")
+            return redirect("core:index")
+        
+        try:
+            join_request.delete()
+
+            messages.error(request, f"Invitation for {join_request.tournament.name} rejected")
+        except Exception as e:
+            messages.error(request, f"Error rejecting tournament invitation: {str(e)}")
+        
+        return redirect(next_url if next_url else "core:index")
+    
+    return redirect("core:index")
