@@ -115,10 +115,13 @@ def join_team_view(request):
 
     except Exception as e:
         messages.error(request, f"Error searching for teams: {e}")
+
+    user_tournaments = Tournament.objects.filter(owner=user_account.player).all()
     
     context = {
         "search_query": search_query,
         "search_results": search_results,
+        "user_tournaments": user_tournaments
     }
 
     return render(request, "join-team.html", context)
@@ -211,13 +214,15 @@ def team_view(request, team_id=None):
     }
     statistics["total"] = calculate_team_games_statistics(team, team_games)
 
-    print(statistics)
+    #User tournaments for tournaments invitations
+    user_tournaments = Tournament.objects.filter(owner=account.player).all()
 
     context = {
         "team": team,
         "status": status,
         "team_players": team_players,
-        "statistics": statistics
+        "statistics": statistics,
+        "user_tournaments": user_tournaments
     }
     return render(request, "team.html", context)
 
@@ -754,3 +759,48 @@ def reject_join_tournament_request_view(request):
         return redirect(next_url if next_url else "core:index")
     
     return redirect("core:index")
+
+@login_required(login_url='core:login')
+def join_tournament_request_view(request):
+    if request.method == "POST":
+        user = request.user
+        account = Account.objects.filter(user=user).first()
+
+        team_id = request.POST.get("team_id")
+        team = Team.objects.filter(id=team_id).first()
+        
+        tournament_id = request.POST.get("tournament_id")
+        tournament = Tournament.objects.filter(id=tournament_id).first()
+
+        next = request.POST.get("next")
+
+        # Check if team is already in this tournaments
+        tournament_team = TournamentTeam.objects.filter(
+            team=team, 
+            tournament=tournament
+        ).first()
+
+        if tournament_team:
+            messages.error(request, f"{team.name} has already joined {tournament.name}")
+            return redirect(next)
+
+        # Check if there are pending invitations for this team
+
+        join_request_sent = JoinTournamentRequest.objects.filter(
+            team=team,
+            tournament=tournament,
+            status="pending"
+        ).first()
+
+        if join_request_sent:
+            messages.error(request, f"You have already invited {team.name} to {tournament.name}")
+            return redirect(next)
+
+        JoinTournamentRequest.objects.create(
+            tournament=tournament,
+            team=team,
+            status="pending"
+        )
+        messages.success(request, f"Invitation for {tournament.name} sent to {team.name}")
+
+    return redirect(next)
