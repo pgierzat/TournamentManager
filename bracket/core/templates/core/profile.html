@@ -284,15 +284,11 @@
                                                 </div>
                                             </div>
                                             <!-- Statistics -->
+                                            {% if stats.stats %}
                                             <div class="row">
                                                 <div class="col-md-6">
-                                                    {% if stats.stats %}
+                                                    
                                                     <h6>Statistics:</h6>
-                                                    <!-- <div class="row text-center mx-0">
-                                                        <div class="col-6">Statistic</div>
-                                                        <div class="col-3">Total</div>
-                                                        <div class="col-3">Per game</div>
-                                                    </div> -->
                                                     <ul class="list-group d-inline-block w-100 mb-3 ">
                                                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center text-center">
                                                             <div class="col-6 fw-semibold">Statistic</div>
@@ -311,7 +307,6 @@
                                                         </li>
                                                         {% endfor %}
                                                     </ul>
-                                                    {% endif %}
                                                 </div>
                                                 <div class="col-md-6 d-flex align-items-center justify-content-center">
                                                     <div id="column-chart-{{ discipline|slugify }}" class="w-100" style="max-width:350px; min-height:220px;" data-chart-type="column" data-chart-data='[
@@ -319,7 +314,8 @@
                                                             {"label": "{{ stat_name|capfirst }}", "value": {{ value }}}{% if not forloop.last %},{% endif %}
                                                         {% endfor %}]'></div>
                                                 </div>
-                                            </div>
+                                            </div> 
+                                            {% endif %}
                                         </div>
                                         {% endfor %}
                                     </div>
