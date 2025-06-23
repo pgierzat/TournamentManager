@@ -367,6 +367,8 @@ def tournament_details_view(request, tournament_id):
                     groups_games[round_key] = []
                 groups_games[round_key].append(game)
 
+
+
         user_team_playing = False
         if is_participating:
             user_team_ids = user_teams.values_list("id", flat=True)
@@ -382,6 +384,12 @@ def tournament_details_view(request, tournament_id):
 
             league_standings = calculate_league_standings(tournament)
             user_team_ids = [team.id for team in user_teams]
+
+        all_league_games_completed = False
+        if tournament.tournament_mode == "league":
+            all_league_games_completed = not Game.objects.filter(
+                tournament=tournament, winner__isnull=True
+            ).exists()
 
         group_standings = None
         if tournament.tournament_mode == "bracket_groups":
@@ -421,6 +429,7 @@ def tournament_details_view(request, tournament_id):
             ),
             "league_standings": league_standings,
             "user_team_ids": user_team_ids,
+            "all_league_games_completed": all_league_games_completed if tournament.tournament_mode == "league" else False,
         }
 
         return render(request, "manager/tournament-details.html", context)
@@ -827,6 +836,58 @@ def generate_knockout_bracket_view(request, tournament_id):
                     )
             except Exception as e:
                 messages.error(request, f"Error generating knockout bracket: {str(e)}")
+
+        return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+    except Tournament.DoesNotExist:
+        messages.error(request, "Tournament not found.")
+        return redirect("manager:manage-tournament")
+
+
+@login_required(login_url="core:login")
+def complete_tournament_view(request, tournament_id):
+    try:
+        tournament = Tournament.objects.get(id=tournament_id)
+
+        # Check if user is the tournament owner
+        if tournament.owner.nick != request.user.username:
+            messages.error(request, "You don't have permission to perform this action.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # Check if tournament is a league and is ongoing
+        if tournament.status != "ongoing" or tournament.tournament_mode != "league":
+            messages.error(request, "This action is only available for ongoing league tournaments.")
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        # Check if all games have winners
+        games_without_winners = Game.objects.filter(tournament=tournament, winner__isnull=True)
+        if games_without_winners.exists():
+            messages.error(
+                request,
+                f"Cannot complete tournament. {games_without_winners.count()} matches don't have winners set."
+            )
+            return redirect("manager:tournament-details", tournament_id=tournament_id)
+
+        if request.method == "POST":
+            # Calculate league standings to determine winner
+            from manager.services import calculate_league_standings
+            league_standings = calculate_league_standings(tournament)
+
+            if league_standings:
+                # Get the top team (winner)
+                winner_team = league_standings[0]['team'].team
+                winner_name = winner_team.name
+
+                # Update tournament status
+                tournament.status = "completed"
+                tournament.save()
+
+                messages.success(
+                    request,
+                    f"🏆 Tournament completed! {winner_name} has won the tournament! 🎉"
+                )
+            else:
+                messages.error(request, "Could not determine tournament winner.")
 
         return redirect("manager:tournament-details", tournament_id=tournament_id)
 

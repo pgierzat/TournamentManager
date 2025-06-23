@@ -217,6 +217,12 @@
                     </form>
                     {% endif %}
 
+                    {% if tournament.status == 'ongoing' and tournament.tournament_mode == 'league' and all_league_games_completed %}
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#completeTournamentModal">
+                        <i class="fas fa-trophy me-1"></i> Complete Tournament
+                    </button>
+                    {% endif %}
+
                     {% if tournament.status != 'completed' and tournament.status != 'cancelled' %}
                     <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelTournamentModal">
                         <i class="fas fa-times-circle me-1"></i> Cancel Tournament
@@ -247,6 +253,7 @@
         </div>
     </div>
 </div>
+{% endif %}
 
 <!-- Registered Teams -->
 <div class="card mb-4">
@@ -488,10 +495,12 @@
                                     <td>{{ game.team1.team.name }} vs {{ game.team2.team.name }}</td>
                                     <td>{{ game.date|date:"M d, Y" }}</td>
                                     <td>
-                                        {% if game.score1 is not None and game.score2 is not None %}
-                                        {{ game.score1 }} - {{ game.score2 }}
+                                        {% if game.result %}
+                                            {{ game.result.result.0 }} - {{ game.result.result.1 }}
+                                        {% elif game.score1 is not None and game.score2 is not None %}
+                                            {{ game.score1 }} - {{ game.score2 }}
                                         {% else %}
-                                        -
+                                            -
                                         {% endif %}
                                     </td>
                                     <td>
@@ -538,8 +547,10 @@
                             {% if game.team1 %}
                             <div class="team {% if game.winner == 1 %}winner{% endif %}">
                                 <span class="team-name">{{ game.team1.team.name }}</span>
-                                {% if game.score1 is not None %}
-                                <span class="team-score">{{ game.score1 }}</span>
+                                {% if game.result %}
+                                    <span class="team-score">{{ game.result.result.0 }}</span>
+                                {% elif game.score1 is not None %}
+                                    <span class="team-score">{{ game.score1 }}</span>
                                 {% endif %}
                             </div>
                             {% else %}
@@ -551,8 +562,10 @@
                             {% if game.team2 %}
                             <div class="team {% if game.winner == 2 %}winner{% endif %}">
                                 <span class="team-name">{{ game.team2.team.name }}</span>
-                                {% if game.score2 is not None %}
-                                <span class="team-score">{{ game.score2 }}</span>
+                                {% if game.result %}
+                                    <span class="team-score">{{ game.result.result.1 }}</span>
+                                {% elif game.score2 is not None %}
+                                    <span class="team-score">{{ game.score2 }}</span>
                                 {% endif %}
                             </div>
                             {% else %}
@@ -676,10 +689,12 @@
                     <td>{% if game.team2 %}{{ game.team2.team.name }}{% else %}BYE{% endif %}</td>
                     <td>{{ game.date|date:"M d, Y" }}</td>
                     <td>
-                        {% if game.score1 is not None and game.score2 is not None %}
-                        {{ game.score1 }} - {{ game.score2 }}
+                        {% if game.result %}
+                            {{ game.result.result.0 }} - {{ game.result.result.1 }}
+                        {% elif game.score1 is not None and game.score2 is not None %}
+                            {{ game.score1 }} - {{ game.score2 }}
                         {% else %}
-                        -
+                            -
                         {% endif %}
                     </td>
                     <td>
@@ -689,7 +704,7 @@
                     </td>
                     <td>
                         <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
-                            {% if is_owner or user_team_playing %}Manage{% else %}View{% endif %}
+                            {% if is_owner %}Manage{% else %}View{% endif %}
                         </a>
                     </td>
                 </tr>
@@ -744,10 +759,12 @@
                         <td>{{ match.team1_name }} vs {{ match.team2_name }}</td>
                         <td>{{ match.date|date:"M d, Y" }}</td>
                         <td>
-                            {% if match.score1 is not None and match.score2 is not None %}
-                            {{ match.score1 }} - {{ match.score2 }}
+                            {% if match.result %}
+                                {{ match.result.result.0 }} - {{ match.result.result.1 }}
+                            {% elif match.score1 is not None and match.score2 is not None %}
+                                {{ match.score1 }} - {{ match.score2 }}
                             {% else %}
-                            -
+                                -
                             {% endif %}
                         </td>
                         <td>
@@ -944,7 +961,7 @@
         </div>
     </div>
 </div>
-{% endif %}
+
 
 <!-- Generate Knockout Modal -->
 
@@ -978,6 +995,39 @@
     </div>
 </div>
 
+
+<!-- Complete Tournament Modal -->
+<div class="modal fade" id="completeTournamentModal" tabindex="-1" aria-labelledby="completeTournamentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="completeTournamentModalLabel">Complete Tournament</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to complete this tournament?</p>
+                <p>This will:</p>
+                <ul>
+                    <li>Mark the tournament as completed</li>
+                    <li>Declare the top team as the tournament winner</li>
+                </ul>
+                {% if league_standings and league_standings.0 %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Based on the standings, <strong>{{ league_standings.0.team.team.name }}</strong> will be declared the winner.
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'manager:complete-tournament' tournament.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Complete Tournament</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock %}
 

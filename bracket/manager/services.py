@@ -198,6 +198,8 @@ def calculate_group_standings(tournament, group_number=None):
     p_win = tournament.points_win
     p_draw = tournament.points_draw
     p_loss = tournament.points_loss
+    if tournament.structure is None:
+        return {}
     groups = {}
     for i, group_teams in enumerate(tournament.structure):
         print(group_teams)
