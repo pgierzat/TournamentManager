@@ -2,669 +2,480 @@
 {% load static %}
 {% load tournament_tags %}
 
-<!DOCTYPE html>
-<html lang="en">
+{% block title %}{{ tournament.name }} - Tournament Details{% endblock %}
 
-<head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="" />
-    <meta name="author" content="" />
-    <title>{{ tournament.name }} - Tournament Details</title>
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
-    <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
-    <!-- Tournament bracket visualization CSS -->
-</head>
+{% block page_title %}Tournament Details{% endblock %}
 
 {% block content %}
 
-<div id="layoutSidenav">
-    <div id="layoutSidenav_content">
-        <main>
-            <div class="container-fluid px-4">
-                <!-- Tournament Summary Card -->
-                <div class="card mb-4 mt-4">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="fas fa-trophy me-1"></i>
-                            Tournament Details
-                        </div>
-                        <div>
-                            <span class="status-indicator status-{{ tournament.status }}">
-                                {% if tournament.status == 'registration' %}
-                                Registration Open
-                                {% elif tournament.status == 'scheduled' %}
-                                Scheduled
-                                {% elif tournament.status == 'ongoing' %}
-                                In Progress
-                                {% elif tournament.status == 'completed' %}
-                                Completed
-                                {% elif tournament.status == 'cancelled' %}
-                                Cancelled
-                                {% endif %}
-                            </span>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <h5 class="border-bottom pb-2">Tournament Information</h5>
-                                <table class="table table-borderless">
-                                    <tr>
-                                        <th style="width: 150px;">Discipline:</th>
-                                        <td>{{ tournament.discipline.name }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Format:</th>
-                                        <td>
-                                            {% if tournament.tournament_mode == 'bracket' %}
-                                            Single Elimination Bracket
-                                            {% elif tournament.tournament_mode == 'bracket_groups' %}
-                                            Group Stage + Knockout
-                                            {% elif tournament.tournament_mode == 'league' %}
-                                            League
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <th>Size:</th>
-                                        <td>
-                                            {{ teams.count }}/{{ tournament.size }} teams
-                                            <div class="progress mt-1" style="height: 5px; width: 200px;">
-                                                <div class="progress-bar" role="progressbar"
-                                                    style="width: {% if tournament.size > 0 %}{% widthratio teams.count tournament.size 100 %}{% else %}0{% endif %}%;"
-                                                    aria-valuenow="{{ tournament.tournamentteam_set.count }}"
-                                                    aria-valuemin="0" aria-valuemax="{{ tournament.size }}"></div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <th>Team Size:</th>
-                                        <td>{{ tournament.team_size }} players</td>
-                                    </tr>
-                                    {% if tournament.description %}
-                                    <tr>
-                                        <th>Description:</th>
-                                        <td>{{ tournament.description }}</td>
-                                    </tr>
-                                    {% endif %}
-                                </table>
-                            </div>
-                            <div class="col-md-6">
-                                <h5 class="border-bottom pb-2">Schedule Information</h5>
-                                <table class="table table-borderless">
-                                    {% if tournament.registration_deadline %}
-                                    <tr>
-                                        <th style="width: 180px;">Registration Deadline:</th>
-                                        <td>{{ tournament.registration_deadline|date:"F j, Y" }}</td>
-                                    </tr>
-                                    {% endif %}
-                                    {% if tournament.start_date %}
-                                    <tr>
-                                        <th>Start Date:</th>
-                                        <td>{{ tournament.start_date|date:"F j, Y" }}</td>
-                                    </tr>
-                                    {% endif %}
-                                    {% if tournament.end_date %}
-                                    <tr>
-                                        <th>End Date:</th>
-                                        <td>{{ tournament.end_date|date:"F j, Y" }}</td>
-                                    </tr>
-                                    {% endif %}
-                                    <tr>
-                                        <th>Created By:</th>
-                                        <td>{{ tournament.owner.nick }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th>Seeding Method:</th>
-                                        <td>
-                                            {% if tournament.seeding_method == 'random' %}
-                                            Random
-                                            {% elif tournament.seeding_method == 'manual' %}
-                                            Manual
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Join tournament requests section -->
-                {% if join_requests %}
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <i class="fas fa-envelope me-1"></i>
-                        Join requests ({{ join_requests|length }})
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered">
-                                <thead>
-                                    <tr>
-                                        <th>Nickname</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for join_request in join_requests %}
-                                    <tr>
-                                        <td>{{ join_request.team.name }}</td>
-                                        <td>
-                                            <form action="{% url 'player:accept_join_tournament_request' %}" method="post"
-                                                style="display:inline;">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="request_id"
-                                                    value="{{ join_request.id }}">
-                                                <input type="hidden" name="next"
-                                                    value="{{ request.get_full_path }}">
-                                                <button type="submit" name="accept_request"
-                                                    class="btn btn-sm btn-success">
-                                                    <i class="fas fa-check"></i> Accept
-                                                </button>
-                                            </form>
-                                            <form action="{% url 'player:reject_join_tournament_request' %}" method="post"
-                                                style="display:inline;">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="request_id"
-                                                    value="{{ join_request.id }}">
-                                                <input type="hidden" name="next"
-                                                    value="{{ request.get_full_path }}">
-                                                <button type="submit" name="reject_request"
-                                                    class="btn btn-sm btn-danger">
-                                                    <i class="fas fa-times"></i> Reject
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+<!-- Tournament Summary Card -->
+<div class="card mb-4 mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <i class="fas fa-trophy me-1"></i>
+            Tournament Details
+        </div>
+        <div>
+            <span class="status-indicator status-{{ tournament.status }}">
+                {% if tournament.status == 'registration' %}
+                Registration Open
+                {% elif tournament.status == 'scheduled' %}
+                Scheduled
+                {% elif tournament.status == 'ongoing' %}
+                In Progress
+                {% elif tournament.status == 'completed' %}
+                Completed
+                {% elif tournament.status == 'cancelled' %}
+                Cancelled
                 {% endif %}
-
-                <!-- Tournament Owner Controls (only show for tournament owner) -->
-                {% if is_owner %}
-                <div class="card mb-4 admin-controls">
-                    <div class="card-header">
-                        <i class="fas fa-cogs me-1"></i>
-                        Tournament Management
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <h5>Tournament Actions</h5>
-                                <div class="d-flex flex-wrap gap-2 mb-3">
-                                    {% if tournament.status == 'registration' %}
-                                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#closeRegistrationModal">
-                                        <i class="fas fa-lock me-1"></i> Close Registration
-                                    </button>
-                                    {% endif %}
-
-                                    {% if is_owner and tournament.status == 'ongoing' and tournament.tournament_mode == 'bracket_groups' and all_group_games_completed %}
-                                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateKnockoutModal">
-                                        <i class="fas fa-trophy me-1"></i> Generate Knockout Bracket
-                                    </button>
-                                    {% endif %}
-
-                                    {% if tournament.status == 'ongoing' and tournament.tournament_mode == 'bracket' %}
-                                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateNextRoundModal">
-                                        <i class="fas fa-arrow-right me-1"></i> Generate Next Round
-                                    </button>
-                                    {% endif %}
-
-                                    {% if tournament.status == 'scheduled' or tournament.status == 'ongoing' %}
-                                    <form method="post" action="{% url 'manager:start-tournament' tournament.id %}">
-                                        {% csrf_token %}
-                                        <button type="submit" class="btn btn-success">
-                                            <i class="fas fa-play me-1"></i> Start Tournament
-                                        </button>
-                                    </form>
-                                    {% endif %}
-
-                                    {% if tournament.status != 'completed' and tournament.status != 'cancelled' %}
-                                    <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelTournamentModal">
-                                        <i class="fas fa-times-circle me-1"></i> Cancel Tournament
-                                    </button>
-                                    {% endif %}
-
-                                    <a href="{% url 'manager:edit-tournament' tournament.id %}" class="btn btn-primary">
-                                        <i class="fas fa-edit me-1"></i> Edit Details
-                                    </a>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <h5>Team Management</h5>
-                                <div class="d-flex flex-wrap gap-2">
-                                    {% if tournament.status == 'registration' %}
-                                    <a href="{% url 'manager:invite-teams' tournament.id %}" class="btn btn-info">
-                                        <i class="fas fa-envelope me-1"></i> Invite Teams
-                                    </a>
-                                    {% endif %}
-
-                                    {% if tournament.seeding_method == 'manual' and tournament.status == 'registration' %}
-                                    <a href="{% url 'manager:manage-seeding' tournament.id %}" class="btn btn-primary">
-                                        <i class="fas fa-sort-numeric-down me-1"></i> Manage Seeding
-                                    </a>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Registered Teams -->
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <i class="fas fa-users me-1"></i>
-                        Registered Teams ({{ teams.count }}/{{ tournament.size }})
-                    </div>
-                    <div class="card-body">
-                        {% if teams.exists %}
-                        <div class="table-responsive">
-                            <table id="teamsTable" class="table table-striped">
-                                <thead>
-                                    <tr>
-                                        <th>Team Name</th>
-                                        <th>Owner</th>
-                                        {% if is_owner %}
-                                        <th>Actions</th>
-                                        {% endif %}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for tournament_team in teams.all %}
-                                    <tr>
-                                        <td>
-                                            <a href="{% url 'player:team' tournament_team.team.id %}">{{ tournament_team.team.name }}</a>
-                                        </td>
-                                        <td>{{ tournament_team.team.owner.user.username }}</td>
-                                        {% if is_owner %}
-                                        <td>
-                                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
-                                                data-bs-target="#removeTeamModal{{ tournament_team.id }}">
-                                                <i class="fas fa-trash"></i> Remove
-                                            </button>
-
-                                            <!-- Remove Team Modal -->
-                                            <div class="modal fade" id="removeTeamModal{{ tournament_team.id }}" tabindex="-1"
-                                                aria-labelledby="removeTeamModal{{ tournament_team.id }}Label" aria-hidden="true">
-                                                <div class="modal-dialog">
-                                                    <div class="modal-content">
-                                                        <div class="modal-header">
-                                                            <h5 class="modal-title" id="removeTeamModal{{ tournament_team.id }}Label">
-                                                                Remove Team
-                                                            </h5>
-                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                        </div>
-                                                        <div class="modal-body">
-                                                            <p>Are you sure you want to remove <strong>{{ tournament_team.team.name }}</strong> from this tournament?</p>
-                                                            <p class="text-danger">This action cannot be undone!</p>
-                                                        </div>
-                                                        <div class="modal-footer">
-                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                            <form method="post" action="{% url 'manager:remove-team' tournament.id tournament_team.id %}">
-                                                                {% csrf_token %}
-                                                                <button type="submit" class="btn btn-danger">Remove Team</button>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        {% endif %}
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                        {% else %}
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle me-2"></i>
-                            No teams have registered for this tournament yet.
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Tournament Structure Visualization -->
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <i class="fas fa-sitemap me-1"></i>
-                        Tournament Structure
-                    </div>
-                    <div class="card-body">
-                        {% if tournament.status == 'registration' %}
-                        <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            The tournament structure will be generated after the registration period ends.
-                        </div>
-                        {% else %}
-
-                        <!-- Single Elimination Bracket -->
-                        {% if tournament.tournament_mode == 'bracket' %}
-                        <div class="tournament-bracket">
-                            {% if ordered_rounds %}
-                                {% for round in ordered_rounds %}
-                                <div class="round">
-                                    <h6 class="text-center mb-3">
-                                        {% if forloop.last %}
-                                        Final
-                                        {% elif forloop.counter == ordered_rounds|length|add:"-1" %}
-                                        Semifinals
-                                        {% elif forloop.counter == ordered_rounds|length|add:"-2" %}
-                                        Quarterfinals
-                                        {% else %}
-                                        Round {{ forloop.counter }}
-                                        {% endif %}
-                                    </h6>
-
-                                    {% for game in round %}
-                                    <div class="match">
-                                        {% if game.team1 %}
-                                        <div class="team {% if game.winner == 1 %}winner{% endif %}">
-                                            <span class="team-name">{{ game.team1.team.name }}</span>
-                                            {% if game.score1 is not None %}
-                                            <span class="team-score">{{ game.score1 }}</span>
-                                            {% endif %}
-                                        </div>
-                                        {% else %}
-                                        <div class="team tbd">
-                                            <span class="team-name">TBD</span>
-                                        </div>
-                                        {% endif %}
-
-                                        {% if game.team2 %}
-                                        <div class="team {% if game.winner == 2 %}winner{% endif %}">
-                                            <span class="team-name">{{ game.team2.team.name }}</span>
-                                            {% if game.score2 is not None %}
-                                            <span class="team-score">{{ game.score2 }}</span>
-                                            {% endif %}
-                                        </div>
-                                        {% else %}
-                                        <div class="team tbd">
-                                            <span class="team-name">BYE</span>
-                                        </div>
-                                        {% endif %}
-
-                                        {% if is_owner or user_team_playing %}
-                                        <div class="text-center mt-1">
-                                            <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
-                                                <i class="fas fa-edit"></i> Manage
-                                            </a>
-                                        </div>
-                                        {% endif %}
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                                {% endfor %}
-                            {% elif tournament.structure %}
-                                <!-- Fallback to tournament.structure if games not generated yet -->
-                                <div class="alert alert-info w-100">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    The tournament structure has been generated, but games have not been created yet.
-                                </div>
-                            {% else %}
-                                <div class="alert alert-info w-100">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    The tournament structure has not been generated yet.
-                                </div>
+            </span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h5 class="border-bottom pb-2">Tournament Information</h5>
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 150px;">Discipline:</th>
+                        <td>{{ tournament.discipline.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Format:</th>
+                        <td>
+                            {% if tournament.tournament_mode == 'bracket' %}
+                            Single Elimination Bracket
+                            {% elif tournament.tournament_mode == 'bracket_groups' %}
+                            Group Stage + Knockout
+                            {% elif tournament.tournament_mode == 'league' %}
+                            League
                             {% endif %}
-                        </div>
-                        {% endif %}
-
-                        <!-- Group Stage + Knockout Format -->
-                        {% if tournament.tournament_mode == 'bracket_groups' %}
-                        <div>
-                            <h5 class="mb-3">Group Stage</h5>
-
-                            <!-- Group Standings -->
-                            {% if group_standings %}
-                            <div class="groups-container">
-                                {% for group_num, standings in group_standings.items %}
-                                <div class="group">
-                                    <div class="group-header">
-                                        Group {{ group_num }}
-                                    </div>
-                                    <div class="table-responsive">
-                                        <table class="table table-striped table-hover">
-                                            <thead>
-                                                <tr>
-                                                    <th class="league-position">#</th>
-                                                    <th>Team</th>
-                                                    <th class="text-center">P</th>
-                                                    <th class="text-center">W</th>
-                                                    <th class="text-center">D</th>
-                                                    <th class="text-center">L</th>
-                                                    <th class="text-center">GF</th>
-                                                    <th class="text-center">GA</th>
-                                                    <th class="text-center">GD</th>
-                                                    <th class="text-center">Pts</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {% for team in standings %}
-                                                <tr {% if forloop.counter <= tournament.teams_advancing %}class="advancement-zone"{% endif %}>
-                                                    <td class="text-center">{{ team.position }}</td>
-                                                    <td>
-                                                        <a href="{% url 'player:team' team.team.team.id %}">{{ team.team.team.name }}</a>
-                                                        {% if team.team.id in user_team_ids %}
-                                                        <span class="badge bg-primary">My Team</span>
-                                                        {% endif %}
-                                                    </td>
-                                                    <td class="text-center">{{ team.played }}</td>
-                                                    <td class="text-center">{{ team.wins }}</td>
-                                                    <td class="text-center">{{ team.draws }}</td>
-                                                    <td class="text-center">{{ team.losses }}</td>
-                                                    <td class="text-center">{{ team.goals_for }}</td>
-                                                    <td class="text-center">{{ team.goals_against }}</td>
-                                                    <td class="text-center">{{ team.goal_difference }}</td>
-                                                    <td class="text-center fw-bold">{{ team.points }}</td>
-                                                </tr>
-                                                {% endfor %}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                                {% endfor %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Size:</th>
+                        <td>
+                            {{ teams.count }}/{{ tournament.size }} teams
+                            <div class="progress mt-1" style="height: 5px; width: 200px;">
+                                <div class="progress-bar" role="progressbar"
+                                    style="width: {% if tournament.size > 0 %}{% widthratio teams.count tournament.size 100 %}{% else %}0{% endif %}%;"
+                                    aria-valuenow="{{ tournament.tournamentteam_set.count }}"
+                                    aria-valuemin="0" aria-valuemax="{{ tournament.size }}"></div>
                             </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Team Size:</th>
+                        <td>{{ tournament.team_size }} players</td>
+                    </tr>
+                    {% if tournament.description %}
+                    <tr>
+                        <th>Description:</th>
+                        <td>{{ tournament.description }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h5 class="border-bottom pb-2">Schedule Information</h5>
+                <table class="table table-borderless">
+                    {% if tournament.registration_deadline %}
+                    <tr>
+                        <th style="width: 180px;">Registration Deadline:</th>
+                        <td>{{ tournament.registration_deadline|date:"F j, Y" }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if tournament.start_date %}
+                    <tr>
+                        <th>Start Date:</th>
+                        <td>{{ tournament.start_date|date:"F j, Y" }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if tournament.end_date %}
+                    <tr>
+                        <th>End Date:</th>
+                        <td>{{ tournament.end_date|date:"F j, Y" }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Created By:</th>
+                        <td>{{ tournament.owner.nick }}</td>
+                    </tr>
+                    <tr>
+                        <th>Seeding Method:</th>
+                        <td>
+                            {% if tournament.seeding_method == 'random' %}
+                            Random
+                            {% elif tournament.seeding_method == 'manual' %}
+                            Manual
                             {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 
-                            <!-- Group stage matches -->
-                            <h5 class="mb-3 mt-4">Group Stage Matches</h5>
-                            {% for group_key, group_games in groups_games.items %}
-                                {% if 'group_' in group_key %}
-                                <div class="mb-4">
-                                    <h6 class="border-bottom pb-2">{{ group_key|replace:"_: "|title }}</h6>
-                                    <div class="table-responsive">
-                                        <table class="table table-striped">
-                                            <thead>
-                                                <tr>
-                                                    <th>Teams</th>
-                                                    <th>Date</th>
-                                                    <th>Score</th>
-                                                    <th>Status</th>
-                                                    <th>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {% for game in group_games %}
-                                                <tr>
-                                                    <td>{{ game.team1.team.name }} vs {{ game.team2.team.name }}</td>
-                                                    <td>{{ game.date|date:"M d, Y" }}</td>
-                                                    <td>
-                                                        {% if game.score1 is not None and game.score2 is not None %}
-                                                        {{ game.score1 }} - {{ game.score2 }}
-                                                        {% else %}
-                                                        -
-                                                        {% endif %}
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-{% if game.winner %}success{% else %}primary{% endif %}">
-                                                            {% if game.winner %}Completed{% else %}Scheduled{% endif %}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
-                                                            {% if is_owner or user_team_playing %}Manage{% else %}View{% endif %}
-                                                        </a>
-                                                    </td>
-                                                </tr>
-                                                {% endfor %}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                                {% endif %}
-                            {% endfor %}
-
-                            <!-- Knockout Stage -->
-                            {% if groups_games|dict_has_key_prefix:'knockout_' %}
-                            <h5 class="mb-3 mt-4">Knockout Stage</h5>
-                            <div class="tournament-bracket">
-                                {% for group_key, knockout_games in groups_games.items %}
-                                    {% if 'knockout_' in group_key %}
-                                    {% with round_num=group_key|slice:"9:" %}
-                                    <div class="round">
-                                        <h6 class="text-center mb-3">
-                                            Round {{ round_num }}
-                                        </h6>
-
-                                        {% for game in knockout_games %}
-                                        <div class="match">
-                                            {% if game.team1 %}
-                                            <div class="team {% if game.winner == game.team1 %}winner{% endif %}">
-                                                <span class="team-name">{{ game.team1.team.name }}</span>
-                                                {% if game.score1 is not None %}
-                                                <span class="team-score">{{ game.score1 }}</span>
-                                                {% endif %}
-                                            </div>
-                                            {% else %}
-                                            <div class="team tbd">
-                                                <span class="team-name">TBD</span>
-                                            </div>
-                                            {% endif %}
-
-                                            {% if game.team2 %}
-                                            <div class="team {% if game.winner == game.team2 %}winner{% endif %}">
-                                                <span class="team-name">{{ game.team2.team.name }}</span>
-                                                {% if game.score2 is not None %}
-                                                <span class="team-score">{{ game.score2 }}</span>
-                                                {% endif %}
-                                            </div>
-                                            {% else %}
-                                            <div class="team tbd">
-                                                <span class="team-name">BYE</span>
-                                            </div>
-                                            {% endif %}
-
-                                            {% if is_owner or user_team_playing %}
-                                            <div class="text-center mt-1">
-                                                <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
-                                                    <i class="fas fa-edit"></i> Manage
-                                                </a>
-                                            </div>
-                                            {% endif %}
-                                        </div>
-                                        {% endfor %}
-                                    </div>
-                                    {% endwith %}
-                                    {% endif %}
-                                {% endfor %}
-                            </div>
-                            {% else %}
-                            {% if all_group_games_completed and is_owner %}
-                            <div class="alert alert-info mt-4">
-                                <i class="fas fa-info-circle me-2"></i>
-                                All group stage matches are completed. You can now generate the knockout bracket.
-                                <button class="btn btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#generateKnockoutModal">
-                                    <i class="fas fa-trophy me-1"></i> Generate Knockout Bracket
+<!-- Join tournament requests section -->
+{% if join_requests %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-envelope me-1"></i>
+        Join requests ({{ join_requests|length }})
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Nickname</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for join_request in join_requests %}
+                    <tr>
+                        <td>{{ join_request.team.name }}</td>
+                        <td>
+                            <form action="{% url 'player:accept_join_tournament_request' %}" method="post"
+                                style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="request_id"
+                                    value="{{ join_request.id }}">
+                                <input type="hidden" name="next"
+                                    value="{{ request.get_full_path }}">
+                                <button type="submit" name="accept_request"
+                                    class="btn btn-sm btn-success">
+                                    <i class="fas fa-check"></i> Accept
                                 </button>
-                            </div>
-                            {% endif %}
-                            {% endif %}
-                        </div>
+                            </form>
+                            <form action="{% url 'player:reject_join_tournament_request' %}" method="post"
+                                style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="request_id"
+                                    value="{{ join_request.id }}">
+                                <input type="hidden" name="next"
+                                    value="{{ request.get_full_path }}">
+                                <button type="submit" name="reject_request"
+                                    class="btn btn-sm btn-danger">
+                                    <i class="fas fa-times"></i> Reject
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Tournament Owner Controls (only show for tournament owner) -->
+{% if is_owner %}
+<div class="card mb-4 admin-controls">
+    <div class="card-header">
+        <i class="fas fa-cogs me-1"></i>
+        Tournament Management
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Tournament Actions</h5>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% if tournament.status == 'registration' %}
+                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#closeRegistrationModal">
+                        <i class="fas fa-lock me-1"></i> Close Registration
+                    </button>
+                    {% endif %}
+
+                    {% if tournament.status == 'ongoing' and tournament.tournament_mode == 'bracket_groups' %}
+                    {% if groups_games|dict_has_key_prefix:'knockout_' %}
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateNextRoundModal">
+                            <i class="fas fa-arrow-right me-1"></i> Generate Next Round
+                        </button>
+                    {% elif all_group_games_completed %}
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateKnockoutModal">
+                            <i class="fas fa-trophy me-1"></i> Generate Knockout Bracket
+                        </button>
+                    {% endif %}
+                    {% endif %}
+
+                    {% if tournament.status == 'ongoing' and tournament.tournament_mode == 'bracket' %}
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateNextRoundModal">
+                        <i class="fas fa-arrow-right me-1"></i> Generate Next Round
+                    </button>
+                    {% endif %}
+
+                    {% if tournament.status == 'scheduled' or tournament.status == 'ongoing' %}
+                    <form method="post" action="{% url 'manager:start-tournament' tournament.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-play me-1"></i> Start Tournament
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if tournament.status != 'completed' and tournament.status != 'cancelled' %}
+                    <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelTournamentModal">
+                        <i class="fas fa-times-circle me-1"></i> Cancel Tournament
+                    </button>
+                    {% endif %}
+
+                    <a href="{% url 'manager:edit-tournament' tournament.id %}" class="btn btn-primary">
+                        <i class="fas fa-edit me-1"></i> Edit Details
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h5>Team Management</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if tournament.status == 'registration' %}
+                    <a href="{% url 'manager:invite-teams' tournament.id %}" class="btn btn-info">
+                        <i class="fas fa-envelope me-1"></i> Invite Teams
+                    </a>
+                    {% endif %}
+
+                    {% if tournament.seeding_method == 'manual' and tournament.status == 'registration' %}
+                    <a href="{% url 'manager:manage-seeding' tournament.id %}" class="btn btn-primary">
+                        <i class="fas fa-sort-numeric-down me-1"></i> Manage Seeding
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Registered Teams -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-users me-1"></i>
+        Registered Teams ({{ teams.count }}/{{ tournament.size }})
+    </div>
+    <div class="card-body">
+        {% if teams.exists %}
+        <div class="table-responsive">
+            <table id="teamsTable" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Team Name</th>
+                        <th>Owner</th>
+                        {% if is_owner %}
+                        <th>Actions</th>
                         {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tournament_team in teams.all %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'player:team' tournament_team.team.id %}">{{ tournament_team.team.name }}</a>
+                        </td>
+                        <td>{{ tournament_team.team.owner.user.username }}</td>
+                        {% if is_owner %}
+                        <td>
+                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                data-bs-target="#removeTeamModal{{ tournament_team.id }}">
+                                <i class="fas fa-trash"></i> Remove
+                            </button>
 
-
-                        <!-- League Format -->
-                        {% if tournament.tournament_mode == 'league' %}
-                        <div>
-                            <h5 class="mb-3">League Standings</h5>
-
-                            {% if league_standings %}
-                            <div class="table-responsive">
-                                <table class="table table-striped table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th class="league-position">#</th>
-                                            <th>Team</th>
-                                            <th class="text-center">P</th>
-                                            <th class="text-center">W</th>
-                                            <th class="text-center">D</th>
-                                            <th class="text-center">L</th>
-                                            <th class="text-center">GF</th>
-                                            <th class="text-center">GA</th>
-                                            <th class="text-center">GD</th>
-                                            <th class="text-center">Pts</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for team in league_standings %}
-                                        <tr>
-                                            <td class="text-center">{{ team.position }}</td>
-                                            <td>
-                                                <a href="{% url 'player:team' team.team.team.id %}">{{ team.team.team.name }}</a>
-                                                {% if team.team.id in user_team_ids %}
-                                                <span class="badge bg-primary">My Team</span>
-                                                {% endif %}
-                                            </td>
-                                            <td class="text-center">{{ team.played }}</td>
-                                            <td class="text-center">{{ team.wins }}</td>
-                                            <td class="text-center">{{ team.draws }}</td>
-                                            <td class="text-center">{{ team.losses }}</td>
-                                            <td class="text-center">{{ team.goals_for }}</td>
-                                            <td class="text-center">{{ team.goals_against }}</td>
-                                            <td class="text-center">{{ team.goal_difference }}</td>
-                                            <td class="text-center fw-bold">{{ team.points }}</td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <!-- Points System Info -->
-                            <div class="alert alert-info mb-3">
-                                <h6 class="mb-2">Points System</h6>
-                                <div class="row text-center">
-                                    <div class="col-md-4">
-                                        <strong>Win: {{ tournament.points_win }} points</strong>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <strong>Draw: {{ tournament.points_draw }} points</strong>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <strong>Loss: {{ tournament.points_loss }} points</strong>
+                            <!-- Remove Team Modal -->
+                            <div class="modal fade" id="removeTeamModal{{ tournament_team.id }}" tabindex="-1"
+                                aria-labelledby="removeTeamModal{{ tournament_team.id }}Label" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="removeTeamModal{{ tournament_team.id }}Label">
+                                                Remove Team
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to remove <strong>{{ tournament_team.team.name }}</strong> from this tournament?</p>
+                                            <p class="text-danger">This action cannot be undone!</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <form method="post" action="{% url 'manager:remove-team' tournament.id tournament_team.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger">Remove Team</button>
+                                            </form>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            No teams have registered for this tournament yet.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tournament Structure Visualization -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-sitemap me-1"></i>
+        Tournament Structure
+    </div>
+    <div class="card-body">
+        {% if tournament.status == 'registration' %}
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            The tournament structure will be generated after the registration period ends.
+        </div>
+        {% else %}
+
+        <!-- Single Elimination Bracket -->
+        {% if tournament.tournament_mode == 'bracket' %}
+        <div class="tournament-bracket">
+            {% if ordered_rounds %}
+                {% for round in ordered_rounds %}
+                <div class="round">
+                    <h6 class="text-center mb-3">
+                        {% if forloop.last %}
+                        Final
+                        {% elif forloop.counter == ordered_rounds|length|add:"-1" %}
+                        Semifinals
+                        {% elif forloop.counter == ordered_rounds|length|add:"-2" %}
+                        Quarterfinals
+                        {% else %}
+                        Round {{ forloop.counter }}
+                        {% endif %}
+                    </h6>
+
+                    {% for game in round %}
+                    <div class="match">
+                        {% if game.team1 %}
+                        <div class="team {% if game.winner == 1 %}winner{% endif %}">
+                            <span class="team-name">{{ game.team1.team.name }}</span>
+                            {% if game.score1 is not None %}
+                            <span class="team-score">{{ game.score1 }}</span>
                             {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="team tbd">
+                            <span class="team-name">TBD</span>
                         </div>
                         {% endif %}
 
-                        <!-- List All Games (for all tournament types) -->
-                        <h5 class="mt-4 mb-3">All Matches</h5>
-                        {% if games %}
+                        {% if game.team2 %}
+                        <div class="team {% if game.winner == 2 %}winner{% endif %}">
+                            <span class="team-name">{{ game.team2.team.name }}</span>
+                            {% if game.score2 is not None %}
+                            <span class="team-score">{{ game.score2 }}</span>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="team tbd">
+                            <span class="team-name">BYE</span>
+                        </div>
+                        {% endif %}
+
+                        {% if is_owner or user_team_playing %}
+                        <div class="text-center mt-1">
+                            <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i> Manage
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            {% elif tournament.structure %}
+                <!-- Fallback to tournament.structure if games not generated yet -->
+                <div class="alert alert-info w-100">
+                    <i class="fas fa-info-circle me-2"></i>
+                    The tournament structure has been generated, but games have not been created yet.
+                </div>
+            {% else %}
+                <div class="alert alert-info w-100">
+                    <i class="fas fa-info-circle me-2"></i>
+                    The tournament structure has not been generated yet.
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Group Stage + Knockout Format -->
+        {% if tournament.tournament_mode == 'bracket_groups' %}
+        <div>
+            <h5 class="mb-3">Group Stage</h5>
+
+            <!-- Group Standings -->
+            {% if group_standings %}
+            <div class="groups-container">
+                {% for group_num, standings in group_standings.items %}
+                <div class="group">
+                    <div class="group-header">
+                        Group {{ group_num }}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th class="league-position">#</th>
+                                    <th>Team</th>
+                                    <th class="text-center">P</th>
+                                    <th class="text-center">W</th>
+                                    <th class="text-center">D</th>
+                                    <th class="text-center">L</th>
+                                    <th class="text-center">GF</th>
+                                    <th class="text-center">GA</th>
+                                    <th class="text-center">GD</th>
+                                    <th class="text-center">Pts</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for team in standings %}
+                                <tr {% if forloop.counter <= tournament.teams_advancing %}class="advancement-zone"{% endif %}>
+                                    <td class="text-center">{{ team.position }}</td>
+                                    <td>
+                                        <a href="{% url 'player:team' team.team.team.id %}">{{ team.team.team.name }}</a>
+                                        {% if team.team.id in user_team_ids %}
+                                        <span class="badge bg-primary">My Team</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">{{ team.played }}</td>
+                                    <td class="text-center">{{ team.wins }}</td>
+                                    <td class="text-center">{{ team.draws }}</td>
+                                    <td class="text-center">{{ team.losses }}</td>
+                                    <td class="text-center">{{ team.goals_for }}</td>
+                                    <td class="text-center">{{ team.goals_against }}</td>
+                                    <td class="text-center">{{ team.goal_difference }}</td>
+                                    <td class="text-center fw-bold">{{ team.points }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Group stage matches -->
+            <h5 class="mb-3 mt-4">Group Stage Matches</h5>
+            {% for group_key, group_games in groups_games.items %}
+                {% if 'group_' in group_key %}
+                <div class="mb-4">
+                    <h6 class="border-bottom pb-2">{{ group_key|replace:"_: "|title }}</h6>
+                    <div class="table-responsive">
                         <table class="table table-striped">
                             <thead>
                                 <tr>
-                                    <th>Team 1</th>
-                                    <th>Team 2</th>
+                                    <th>Teams</th>
                                     <th>Date</th>
                                     <th>Score</th>
                                     <th>Status</th>
@@ -672,10 +483,9 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for game in games %}
+                                {% for game in group_games %}
                                 <tr>
-                                    <td>{{ game.team1.team.name }}</td>
-                                    <td>{% if game.team2 %}{{ game.team2.team.name }}{% else %}BYE{% endif %}</td>
+                                    <td>{{ game.team1.team.name }} vs {{ game.team2.team.name }}</td>
                                     <td>{{ game.date|date:"M d, Y" }}</td>
                                     <td>
                                         {% if game.score1 is not None and game.score2 is not None %}
@@ -685,8 +495,8 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <span class="badge bg-{% if game.winner %}success{% else %}primary{% endif %}">
-                                            {% if game.winner %}Completed{% else %}Scheduled{% endif %}
+                                        <span class="badge bg-{% if game.winner is not None %}success{% else %}primary{% endif %}">
+                                            {% if game.winner is not None %}Completed{% else %}Scheduled{% endif %}
                                         </span>
                                     </td>
                                     <td>
@@ -698,129 +508,303 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-                        {% else %}
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle me-2"></i>
-                            No matches have been scheduled for this tournament yet.
-                        </div>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                </div>
-                <!-- Match Results Section (visible when tournament is ongoing or completed) -->
-                {% if tournament.status == 'ongoing' or tournament.status == 'completed' %}
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <i class="fas fa-clipboard-list me-1"></i>
-                        Match Results
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table id="resultsTable" class="table table-striped">
-                                <thead>
-                                    <tr>
-                                        <th>Match</th>
-                                        <th>Teams</th>
-                                        <th>Date</th>
-                                        <th>Score</th>
-                                        <th>Status</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for match in matches %}
-                                    <tr>
-                                        <td>
-                                            {% if tournament.tournament_mode == 'bracket' %}
-                                            Round {{ match.round }}
-                                            {% elif tournament.tournament_mode == 'bracket_groups' %}
-                                            {% if match.is_knockout %}
-                                            Knockout - Round {{ match.round }}
-                                            {% else %}
-                                            Group {{ match.group }} - Round {{ match.round }}
-                                            {% endif %}
-                                            {% elif tournament.tournament_mode == 'league' %}
-                                            Round {{ match.round }}
-                                            {% endif %}
-                                        </td>
-                                        <td>{{ match.team1_name }} vs {{ match.team2_name }}</td>
-                                        <td>{{ match.date|date:"M d, Y" }}</td>
-                                        <td>
-                                            {% if match.score1 is not None and match.score2 is not None %}
-                                            {{ match.score1 }} - {{ match.score2 }}
-                                            {% else %}
-                                            -
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            {% if match.status == 'scheduled' %}
-                                            <span class="badge bg-primary">Scheduled</span>
-                                            {% elif match.status == 'in_progress' %}
-                                            <span class="badge bg-warning">In Progress</span>
-                                            {% elif match.status == 'completed' %}
-                                            <span class="badge bg-success">Completed</span>
-                                            {% else %}
-                                            <span class="badge bg-secondary">Pending</span>
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            <a href="{% url 'player:game' match.id %}" class="btn btn-sm btn-primary">
-                                                <i class="fas fa-eye"></i> View
-                                            </a>
-
-                                            {% if is_owner or user_team_playing %}
-                                            <a href="{% url 'player:game' match.id %}" class="btn btn-sm btn-success">
-                                                <i class="fas fa-edit"></i> Manage
-                                            </a>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="6" class="text-center">No matches scheduled yet.</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
                     </div>
                 </div>
                 {% endif %}
+            {% endfor %}
 
-                <!-- Action Buttons at Bottom -->
-                <div class="mb-4 text-center">
-                    <a href="{% url 'manager:manage-tournament' %}" class="btn btn-outline-secondary">
-                        <i class="fas fa-arrow-left me-2"></i>Back to My Tournaments
-                    </a>
+            <!-- Knockout Stage -->
+            {% if groups_games|dict_has_key_prefix:'knockout_' %}
+            <h5 class="mb-3 mt-4">Knockout Stage</h5>
+            <div class="tournament-bracket">
+                {% for group_key, knockout_games in groups_games.items %}
+                    {% if 'knockout_' in group_key %}
+                    {% with round_num=group_key|slice:"9:" %}
+                    <div class="round">
+                        <h6 class="text-center mb-3">
+                            {% if round_num == '1' and forloop.last %}
+                            Finals
+                            {% elif round_num == '1' and knockout_games|length == 2 %}
+                            Semifinals
+                            {% elif round_num == '1' and knockout_games|length == 4 %}
+                            Quarterfinals
+                            {% else %}
+                            Round {{ round_num }}
+                            {% endif %}
+                        </h6>
 
-                    {% if tournament.status == 'registration' and not is_participating and not is_owner %}
-                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#joinTournamentModal">
-                        <i class="fas fa-sign-in-alt me-2"></i>Join Tournament
-                    </button>
+                        {% for game in knockout_games %}
+                        <div class="match">
+                            {% if game.team1 %}
+                            <div class="team {% if game.winner == 1 %}winner{% endif %}">
+                                <span class="team-name">{{ game.team1.team.name }}</span>
+                                {% if game.score1 is not None %}
+                                <span class="team-score">{{ game.score1 }}</span>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="team tbd">
+                                <span class="team-name">TBD</span>
+                            </div>
+                            {% endif %}
+
+                            {% if game.team2 %}
+                            <div class="team {% if game.winner == 2 %}winner{% endif %}">
+                                <span class="team-name">{{ game.team2.team.name }}</span>
+                                {% if game.score2 is not None %}
+                                <span class="team-score">{{ game.score2 }}</span>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="team tbd">
+                                <span class="team-name">BYE</span>
+                            </div>
+                            {% endif %}
+
+                            {% if is_owner or user_team_playing %}
+                            <div class="text-center mt-1">
+                                <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i> Manage
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endwith %}
                     {% endif %}
-
-                    {% if is_owner and tournament.status != 'cancelled' %}
-                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#editTournamentModal">
-                        <i class="fas fa-edit me-2"></i>Edit Tournament
-                    </button>
-                    {% endif %}
-                </div>
+                {% endfor %}
             </div>
-        </main>
-        <footer class="py-4">
-            <div class="container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between small text-white">
-                    <div>Copyright &copy; Tournament Bracket 2023</div>
-                    <div>
-                        <a href="#" class="link-footer">Privacy Policy</a>
-                        &middot;
-                        <a href="#" class="link-footer">Terms &amp; Conditions</a>
+            {% else %}
+                {% if all_group_games_completed and is_owner %}
+                    <div class="alert alert-info mt-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        All group stage matches are completed. You can now generate the knockout bracket.
+                        <button class="btn btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#generateKnockoutModal">
+                            <i class="fas fa-trophy me-1"></i> Generate Knockout Bracket
+                        </button>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+
+
+        <!-- League Format -->
+        {% if tournament.tournament_mode == 'league' %}
+        <div>
+            <h5 class="mb-3">League Standings</h5>
+
+            {% if league_standings %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th class="league-position">#</th>
+                            <th>Team</th>
+                            <th class="text-center">P</th>
+                            <th class="text-center">W</th>
+                            <th class="text-center">D</th>
+                            <th class="text-center">L</th>
+                            <th class="text-center">GF</th>
+                            <th class="text-center">GA</th>
+                            <th class="text-center">GD</th>
+                            <th class="text-center">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in league_standings %}
+                        <tr>
+                            <td class="text-center">{{ team.position }}</td>
+                            <td>
+                                <a href="{% url 'player:team' team.team.team.id %}">{{ team.team.team.name }}</a>
+                                {% if team.team.id in user_team_ids %}
+                                <span class="badge bg-primary">My Team</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ team.played }}</td>
+                            <td class="text-center">{{ team.wins }}</td>
+                            <td class="text-center">{{ team.draws }}</td>
+                            <td class="text-center">{{ team.losses }}</td>
+                            <td class="text-center">{{ team.goals_for }}</td>
+                            <td class="text-center">{{ team.goals_against }}</td>
+                            <td class="text-center">{{ team.goal_difference }}</td>
+                            <td class="text-center fw-bold">{{ team.points }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Points System Info -->
+            <div class="alert alert-info mb-3">
+                <h6 class="mb-2">Points System</h6>
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <strong>Win: {{ tournament.points_win }} points</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Draw: {{ tournament.points_draw }} points</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Loss: {{ tournament.points_loss }} points</strong>
                     </div>
                 </div>
             </div>
-        </footer>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- List All Games (for all tournament types) -->
+        <h5 class="mt-4 mb-3">All Matches</h5>
+        {% if games %}
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Team 1</th>
+                    <th>Team 2</th>
+                    <th>Date</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for game in games %}
+                <tr>
+                    <td>{{ game.team1.team.name }}</td>
+                    <td>{% if game.team2 %}{{ game.team2.team.name }}{% else %}BYE{% endif %}</td>
+                    <td>{{ game.date|date:"M d, Y" }}</td>
+                    <td>
+                        {% if game.score1 is not None and game.score2 is not None %}
+                        {{ game.score1 }} - {{ game.score2 }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-{% if game.winner is not None %}success{% else %}primary{% endif %}">
+                            {% if game.winner is not None %}Completed{% else %}Scheduled{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'player:game' game.id %}" class="btn btn-sm btn-outline-primary">
+                            {% if is_owner or user_team_playing %}Manage{% else %}View{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            No matches have been scheduled for this tournament yet.
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+<!-- Match Results Section (visible when tournament is ongoing or completed) -->
+{% if tournament.status == 'ongoing' or tournament.status == 'completed' %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-clipboard-list me-1"></i>
+        Match Results
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="resultsTable" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Match</th>
+                        <th>Teams</th>
+                        <th>Date</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for match in matches %}
+                    <tr>
+                        <td>
+                            {% if tournament.tournament_mode == 'bracket' %}
+                            Round {{ match.round }}
+                            {% elif tournament.tournament_mode == 'bracket_groups' %}
+                            {% if match.is_knockout %}
+                            Knockout - Round {{ match.round }}
+                            {% else %}
+                            Group {{ match.group }} - Round {{ match.round }}
+                            {% endif %}
+                            {% elif tournament.tournament_mode == 'league' %}
+                            Round {{ match.round }}
+                            {% endif %}
+                        </td>
+                        <td>{{ match.team1_name }} vs {{ match.team2_name }}</td>
+                        <td>{{ match.date|date:"M d, Y" }}</td>
+                        <td>
+                            {% if match.score1 is not None and match.score2 is not None %}
+                            {{ match.score1 }} - {{ match.score2 }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if match.status == 'scheduled' %}
+                            <span class="badge bg-primary">Scheduled</span>
+                            {% elif match.status == 'in_progress' %}
+                            <span class="badge bg-warning">In Progress</span>
+                            {% elif match.status == 'completed' %}
+                            <span class="badge bg-success">Completed</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'player:game' match.id %}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+
+                            {% if is_owner or user_team_playing %}
+                            <a href="{% url 'player:game' match.id %}" class="btn btn-sm btn-success">
+                                <i class="fas fa-edit"></i> Manage
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No matches scheduled yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
+{% endif %}
+
+<!-- Action Buttons at Bottom -->
+<div class="mb-4 text-center">
+    <a href="{% url 'manager:manage-tournament' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Back to My Tournaments
+    </a>
+
+    {% if tournament.status == 'registration' and not is_participating and not is_owner %}
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#joinTournamentModal">
+        <i class="fas fa-sign-in-alt me-2"></i>Join Tournament
+    </button>
+    {% endif %}
+
+    {% if is_owner and tournament.status != 'cancelled' %}
+    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#editTournamentModal">
+        <i class="fas fa-edit me-2"></i>Edit Tournament
+    </button>
+    {% endif %}
+</div>
+
+
 
 
 <!-- Join Tournament Modal -->
@@ -998,9 +982,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
-    crossorigin="anonymous"></script>
-<script src="{% static 'js/scripts.js' %}"></script>
 <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js"
     crossorigin="anonymous"></script>
 <script>

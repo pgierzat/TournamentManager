@@ -140,29 +140,37 @@ def calculate_league_standings(tournament):
 
         for game in team_games.filter(status='completed'):
             if game.team1 == team:
-                goals_for += game.score1 or 0
-                goals_against += game.score2 or 0
                 if game.winner == 1:
                     wins += 1
                     points += tournament.points_win
+                    goals_for += max(game.result["result"])
+                    goals_against += min(game.result["result"])
                 elif game.winner == game.team2:
                     losses += 1
                     points += tournament.points_loss
+                    goals_for += min(game.result["result"])
+                    goals_against += max(game.result["result"])
                 else:
                     draws += 1
                     points += tournament.points_draw
+                    goals_for += min(game.result["result"])
+                    goals_against += max(game.result["result"])
             else:
-                goals_for += game.score2 or 0
-                goals_against += game.score1 or 0
                 if game.winner == game.team2:
                     wins += 1
                     points += tournament.points_win
+                    goals_for += max(game.result["result"])
+                    goals_against += min(game.result["result"])
                 elif game.winner == game.team1:
                     losses += 1
                     points += tournament.points_loss
+                    goals_for += min(game.result["result"])
+                    goals_against += max(game.result["result"])
                 else:
                     draws += 1
                     points += tournament.points_draw
+                    goals_for += min(game.result["result"])
+                    goals_against += max(game.result["result"])
 
         standings.append({
             'team': team,
