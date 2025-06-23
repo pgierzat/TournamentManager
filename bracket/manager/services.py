@@ -1,5 +1,8 @@
+from pyexpat.errors import messages
+from player.generator.bracket_generator import BracketGenerator
+from player.generator.group_generator import GroupGenerator
 from core.models import Game, TournamentTeam, Tournament, TeamStateTournament
-from datetime import datetime
+from datetime import date, datetime
 from django.utils import timezone
 
 
@@ -25,7 +28,6 @@ def generate_matches_bracket(tournament):
             )
             games.append(game)
     return games
-
 
 def generate_from_winners_bracket(games):
     tournament = games[0].tournament
@@ -115,3 +117,41 @@ def generate_team_states_tournament(tournament, tournament_team, team_players):
             team_player=player,
             status=status
         )
+
+def check_tournament_registration_deadline(request, tournament, redirect):
+    current_date = date.today()
+    if (
+        tournament.registration_deadline
+        and tournament.registration_deadline < current_date
+    ):
+        tournament.status = "ongoing"
+        if tournament.tournament_mode == "bracket":
+            generator = BracketGenerator(
+                TournamentTeam.objects.filter(tournament=tournament)
+            )
+            tournament.structure = generator.generate()
+        else:
+            generator = GroupGenerator(
+                TournamentTeam.objects.filter(tournament=tournament)
+            )
+            tournament.structure = generator.generate()
+        tournament.save()
+        messages.error(
+            request,
+            f"Registration for {tournament.name} has closed. The deadline was {tournament.registration_deadline}.",
+        )
+        return redirect(redirect)
+
+def add_team_to_tournament(team, team_players, tournament):
+    # Join without request if tournament is public
+    tournament_team = TournamentTeam.objects.create(
+        tournament=tournament,
+        team=team,
+        discipline=tournament.discipline,
+    )
+    # Generating TeamStateGame for every team player
+    generate_team_states_tournament(
+        tournament=tournament,
+        tournament_team=tournament_team,
+        team_players=team_players
+    )

@@ -2,7 +2,6 @@ from core.exceptions import TeamNotPlayedInGameException, TeamPlayerNotPlayedInG
 
 def game_result_for_team(game, team):
     game_winner = game.winner
-    
     # 1 for win, 0 for draw, -1 for lost
     match game_winner:
         case 1:
@@ -24,6 +23,6 @@ def game_result_for_team_player(game, team_player):
     player_team = team_player.team
     
     try:
-        game_result_for_team(game, player_team)
+        return game_result_for_team(game, player_team)
     except TeamNotPlayedInGameException:
         raise TeamPlayerNotPlayedInGameException

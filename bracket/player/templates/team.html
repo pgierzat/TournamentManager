@@ -61,6 +61,11 @@
                                             </button>
                                         </form>
                                         {% endif %}
+                                        {% if user_tournaments|length %}
+                                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#inviteTournamentModal">
+                                            <i class="fas fa-trophy"></i> Invite to your Tournament
+                                        </button>
+                                        {% endif %}
                                     </div>
                                 </div>
                             </div>
@@ -102,6 +107,7 @@
                         </div>
                     </div>
                 </div>
+                {% if statistics.total.games %}
                 <!-- Team Statistics -->
                 <div class="card">
                     <div class="card-header text-center">
@@ -228,7 +234,40 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tournament Invitation Modal -->
+<div class="modal fade" id="inviteTournamentModal" tabindex="-1" aria-labelledby="inviteTournamentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="inviteTournamentModalLabel">Invite Team to Tournament</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'player:sent_tournament_invitation' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" name="team_id" value="{{ team.id }}">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <div class="mb-3">
+                        <label for="tournament_select" class="form-label">Select Tournament</label>
+                        <select class="form-select" id="tournament_select" name="tournament_id" required>
+                            <option value="">Choose tournament...</option>
+                            {% for tournament in user_tournaments %}
+                            <option value="{{ tournament.id }}">{{ tournament.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Send Invitation</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
