@@ -10,7 +10,7 @@ from django.db import connection
 from core.services import game_result_for_team_player
 from django.core.serializers.json import DjangoJSONEncoder
 import json
-
+from collections import defaultdict
 
 
 def index(request):
@@ -119,40 +119,42 @@ def profile_view(request, user_id=None):
             pass
 
     # Teams
-    player_teams = TeamPlayer.objects.filter(
-        player=player
-    ).order_by("-date_joined")
-
+    player_teams = list(
+        TeamPlayer.objects.filter(
+            player=player
+        ).order_by("-date_joined")
+    )
     # Get game results and basic stats (keep this for last games and win/loss calculation)
-    games_played = TeamStateGame.objects.filter(
+    games_played = TeamStateGame.objects.select_related(
+        "tournament_team",
+        "game__tournament__discipline",
+        "team_player__team",
+        "game__team1__team",
+        "game__team1__team",
+        "game__team2__team"
+    ).filter(
         team_player__player=player
     ).order_by('-game__date')
 
-    wins = 0
-    draws = 0
-    losses = 0
     tournaments_played = set()
     played_disciplines = dict()
     last_games = []
     first_three = 3
-    disciplines_basic_stats = {}
 
-    for game in games_played:
-        result = game_result_for_team_player(game.game, game.team_player)
-        discipline = game.game.tournament.discipline.name
+    disciplines_basic_stats = defaultdict(lambda: {"games": 0, "wins": 0, "draws": 0, "losses": 0})
+    wins = draws = losses = 0
 
-        # Add discipline if not in basic stats yet
-        if discipline not in disciplines_basic_stats.keys():
-            disciplines_basic_stats[discipline] = {
-                "games": 0,
-                "wins": 0,
-                "draws": 0,
-                "losses": 0,
-            }
+    for game_state in games_played:
+        game = game_state.game
+        team_player = game_state.team_player
+        discipline = game.tournament.discipline.name
 
+        # Assumes game_result_for_team_player is still required
+        result = game_result_for_team_player(game, team_player)
+
+        # Update overall and discipline-specific stats
         disciplines_basic_stats[discipline]["games"] += 1
 
-        # Add wins, draws and losses    
         if result == 1:
             wins += 1
             disciplines_basic_stats[discipline]["wins"] += 1
@@ -162,25 +164,24 @@ def profile_view(request, user_id=None):
         else:
             losses += 1
             disciplines_basic_stats[discipline]["losses"] += 1
-
         # Add tournament id to tournaments set
-        tournaments_played.add(game.game.tournament.id)
+        tournaments_played.add(game.tournament.id)
 
         # Consider optimization, move discipline to game
         played_disciplines[discipline] = played_disciplines.get(discipline, 0) + 1       
 
         if first_three:
-            if game.game.result and "result" in game.game.result:
-                result_str = f"{game.game.result['result'][0]}:{game.game.result['result'][1]}"
+            if game.result and "result" in game.result:
+                result_str = f"{game.result['result'][0]}:{game.result['result'][1]}"
             else:
                 result_str = "N/A"
 
             last_games.append({
-                "date": game.game.date,
-                "team1": game.game.team1.team.name,
-                "team2": game.game.team2.team.name,
+                "date": game.date,
+                "team1": game.team1.team.name,
+                "team2": game.team2.team.name,
                 "result": result_str,
-                "home_game": game.game.team1.id == game.tournament_team.id,
+                "home_game": game.team1.id == game_state.tournament_team.id,
                 "discipline": discipline
             })
 
@@ -249,7 +250,7 @@ def profile_view(request, user_id=None):
         "tournaments": len(tournaments_played),
         "disciplines": played_disciplines,
         "last_games": last_games,
-        "teams": player_teams,
+        "teams": list(player_teams),
         "winrate_chart_data": json.dumps(winrate_chart_data, cls=DjangoJSONEncoder),
         "disciplines_stats": disciplines_stats,
         "disciplines_stats_per_game": disciplines_stats_per_game        
@@ -267,7 +268,7 @@ def friends_view(request):
     search_results = []
 
     try:
-        current_account = Account.objects.get(user=current_user)
+        current_account = Account.objects.select_related('user').get(user=current_user)
     except Account.DoesNotExist:
         messages.error(request, "You don't have an account set up properly")
         return redirect("core:index")
@@ -350,7 +351,7 @@ def friends_view(request):
                     messages.error(request, f"Error rejecting friend request: {str(e)}")
 
     try:
-        friends = Friend.objects.filter(
+        friends = Friend.objects.select_related('friend1__user', 'friend2__user').filter(
             Q(friend1=current_account) | Q(friend2=current_account)
         )
 
@@ -365,7 +366,9 @@ def friends_view(request):
         print(f"Error retrieving friends: {e}")
 
     try:
-        pending_invitations = FriendInvitation.objects.filter(
+        pending_invitations = FriendInvitation.objects.select_related(
+            'invited__user', 'inviting__user'
+        ).filter(
             invited=current_account, status="pending"
         )
     except Exception as e:
