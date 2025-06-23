@@ -21,9 +21,9 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", include("core.urls")),
-    path("teams/", include("player.urls")),
-    path("manager/", include("manager.urls"))
+    path("", include("core.urls", namespace='core')),
+    path("teams/", include("player.urls", namespace='player')),
+    path("manager/", include("manager.urls", namespace='manager'))
 ]
 
 urlpatterns = urlpatterns + static(

@@ -354,6 +354,7 @@ def reject_join_team_request_view(request):
     
     return redirect("core:index")
 
+@login_required(login_url='core:login') 
 def leave_team_view(request):
     if request.method == "POST":
         team_id = int(request.POST.get("team_id"))
@@ -402,6 +403,7 @@ def leave_team_view(request):
     
     return redirect("core:index")
 
+@login_required(login_url='core:login') 
 def my_teams_view(request):
     user_account = Account.objects.filter(user=request.user).first()
 
@@ -428,6 +430,7 @@ def my_teams_view(request):
 
     return render(request, "my-teams.html", context)
 
+@login_required(login_url='core:login') 
 def game_view(request, game_id=None):
     game = Game.objects.filter(id=game_id).first()
     if not game:
@@ -439,7 +442,6 @@ def game_view(request, game_id=None):
     user = request.user
     account = Account.objects.filter(user=user).first()
     player = account.player
-    print()
 
     if request.method == "POST":
         result_data = {}
@@ -616,7 +618,8 @@ def update_statistic_view(request, game_id):
     except (TeamPlayer.DoesNotExist, StatisticType.DoesNotExist) as e:
         print(f"Error: {str(e)}")  # Add logging to help debug
         return HttpResponse(status=404)
-    
+
+@login_required(login_url='core:login')   
 def delete_statistic_view(request, game_id, statistic_id):
     if request.method != "DELETE":
         return HttpResponse(status=405)
