@@ -11321,7 +11321,7 @@ body {
   transition:  .2s ease-in-out;
 }
 
-.stat-display:hover {  
+.stat-display:hover {
   border-color:var(--bs-red);
   border-radius: 0.25rem;
 }
@@ -11411,7 +11411,7 @@ body {
 
 .set-score-win {
     color: #28a745;
-} 
+}
 
 .set-score-win::after {
     background: #28a745;
