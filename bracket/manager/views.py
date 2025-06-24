@@ -17,7 +17,7 @@ from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
-from django.db.models import Q, Prefetch, Count
+from django.db.models import Q, Count, Prefetch
 from manager.services import (
     generate_matches_bracket,
     generate_matches_league,
@@ -29,6 +29,8 @@ from manager.services import (
     calculate_league_standings
 )
 from collections import defaultdict
+# Create your views here.
+
 
 @login_required(login_url="core:login")
 def create_tournament_view(request):
@@ -404,6 +406,7 @@ def tournament_details_view(request, tournament_id):
                 groups_games if tournament.tournament_mode == "bracket_groups" else {}
             ),
             "user_team_playing": user_team_playing,
+            "join_requests": join_requests,
             "group_standings": group_standings,
             "all_group_games_completed": (
                 all_group_games_completed
@@ -531,8 +534,7 @@ def edit_tournament_view(request, tournament_id):
                 "starting_size": request.POST.get("team_size"),
                 "bench_size": request.POST.get("bench_size"),
                 "is_public": request.POST.get("is_public") == "on",
-                "allow_non_registered": request.POST.get("allow_non_registered")
-                == "on",
+                "allow_non_registered": request.POST.get("allow_non_registered") == "on"
             }
 
             for field, value in updates.items():
@@ -624,7 +626,7 @@ def remove_team_view(request, tournament_id, team_id):
         return redirect("manager:manage-tournament")
 
 
-@login_required(login_url="core:login")
+login_required(login_url="core:login")
 def manage_tournament_view(request):
     # Assume Account.user is OneToOneField; prefer direct access if available
     user_account = Account.objects.select_related("player").filter(user=request.user).first()
@@ -638,11 +640,6 @@ def manage_tournament_view(request):
             "teams_by_tournament": {},
             "tournament_teams": [],
         })
-    owned_tournaments = Tournament.objects.filter(owner=user_player)
-    teams_by_tournament = {
-        tournament.id: TournamentTeam.objects.filter(tournament=tournament)
-        for tournament in owned_tournaments
-    }
 
     player_team_ids = TeamPlayer.objects.filter(
         player=user_player
