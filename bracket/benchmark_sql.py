@@ -52,4 +52,4 @@ def plot_sql_times(view_path="/profile/", repetitions=30):
     plt.savefig("requests.png")
 
 if __name__ == "__main__":
-    plot_sql_times(view_path="/teams/join-team/",repetitions=100)
+    plot_sql_times(view_path="/profile/",repetitions=100)
