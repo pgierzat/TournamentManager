@@ -17,7 +17,7 @@ from player.generator.bracket_generator import BracketGenerator
 from player.generator.group_generator import GroupGenerator
 from django.utils import timezone
 from datetime import date
-from django.db.models import Q
+from django.db.models import Q, Count, Prefetch
 from manager.services import (
     generate_matches_bracket,
     generate_matches_league,
@@ -28,7 +28,7 @@ from manager.services import (
     calculate_group_standings,
     calculate_league_standings
 )
-
+from collections import defaultdict
 # Create your views here.
 
 
@@ -139,11 +139,6 @@ def join_tournament_view(request):
     }
 
     return render(request, "manager/join-tournament.html", context)
-
-
-@login_required(login_url="core:login")
-def manage_tournament_view(request):
-    return render(request, "manager/manage-tournament.html")
 
 
 @login_required(login_url="core:login")
@@ -411,6 +406,7 @@ def tournament_details_view(request, tournament_id):
                 groups_games if tournament.tournament_mode == "bracket_groups" else {}
             ),
             "user_team_playing": user_team_playing,
+            "join_requests": join_requests,
             "group_standings": group_standings,
             "all_group_games_completed": (
                 all_group_games_completed
@@ -538,8 +534,7 @@ def edit_tournament_view(request, tournament_id):
                 "starting_size": request.POST.get("team_size"),
                 "bench_size": request.POST.get("bench_size"),
                 "is_public": request.POST.get("is_public") == "on",
-                "allow_non_registered": request.POST.get("allow_non_registered")
-                == "on",
+                "allow_non_registered": request.POST.get("allow_non_registered") == "on"
             }
 
             for field, value in updates.items():
@@ -631,49 +626,73 @@ def remove_team_view(request, tournament_id, team_id):
         return redirect("manager:manage-tournament")
 
 
-@login_required(login_url="core:login")
+login_required(login_url="core:login")
 def manage_tournament_view(request):
-    user_account = Account.objects.filter(user=request.user).first()
+    # Assume Account.user is OneToOneField; prefer direct access if available
+    user_account = Account.objects.select_related("player").filter(user=request.user).first()
     user_player = user_account.player if user_account else None
 
-    owned_tournaments = Tournament.objects.filter(owner=user_player)
+    if not user_player:
+        return render(request, "manager/manage-tournament.html", {
+            "owned_tournaments": [],
+            "participating_tournaments": [],
+            "completed_tournaments": [],
+            "teams_by_tournament": {},
+            "tournament_teams": [],
+        })
+
+    player_team_ids = TeamPlayer.objects.filter(
+        player=user_player
+    ).values_list("team_id", flat=True)
+
+    tournament_teams = TournamentTeam.objects.select_related("team", "tournament").filter(
+        team_id__in=player_team_ids
+    )
+
+    participating_tournament_ids = tournament_teams.values_list("tournament_id", flat=True)
+    participating_tournaments = Tournament.objects.select_related(
+        "discipline", "owner"
+    ).filter(
+        id__in=participating_tournament_ids
+    ).exclude(status__in=["completed", "cancelled"]).distinct().order_by("-start_date")
+
+    completed_tournaments = Tournament.objects.select_related(
+        "discipline"
+    ).filter(
+        Q(owner=user_player) | Q(teams__team__in=player_team_ids)
+    ).filter(
+        status__in=["completed", "cancelled"]
+    ).distinct().order_by("-end_date")
+
+    owned_tournaments = Tournament.objects.select_related(
+        "discipline"
+    ).filter(owner=user_player).annotate(
+        teams_count=Count("teams")
+    ).prefetch_related(
+        Prefetch("teams", queryset=TournamentTeam.objects.select_related("team"))
+    )
+
     teams_by_tournament = {
-        tournament.id: TournamentTeam.objects.filter(tournament=tournament)
+        tournament.id: list(tournament.teams.all())
         for tournament in owned_tournaments
     }
 
-    player_teams = TeamPlayer.objects.filter(player=user_player).values_list(
-        "team", flat=True
-    )
-    tournament_teams = TournamentTeam.objects.filter(team__in=player_teams)
-    participating_tournament_ids = tournament_teams.values_list("tournament", flat=True)
-    participating_tournaments = (
-        Tournament.objects.filter(id__in=participating_tournament_ids)
-        .exclude(status__in=["completed", "cancelled"])
-        .distinct()
-        .order_by("-start_date")
-    )
-    completed_tournaments = (
-        Tournament.objects.filter(
-            Q(owner=user_player) | Q(teams__team__in=player_teams)
-        )
-        .filter(status__in=["completed", "cancelled"])
-        .distinct()
-        .order_by("-end_date")
-    )
+    tournament_team_lookup = defaultdict(list)
+    for tt in tournament_teams:
+        tournament_team_lookup[tt.tournament_id].append(tt)
 
     for tournament in participating_tournaments:
-        team_entry = tournament_teams.filter(tournament=tournament).first()
+        team_entry = tournament_team_lookup.get(tournament.id, [None])[0]
         if team_entry:
             tournament.my_team = team_entry.team
 
     for tournament in completed_tournaments:
         if tournament.owner != user_player:
-            teams_in_tournament = TournamentTeam.objects.filter(
-                tournament=tournament, team__in=player_teams
-            )
-            if teams_in_tournament.exists():
-                tournament.my_team = teams_in_tournament.first().team
+            team_entry = TournamentTeam.objects.filter(
+                tournament=tournament, team_id__in=player_team_ids
+            ).select_related("team").first()
+            if team_entry:
+                tournament.my_team = team_entry.team
 
     context = {
         "owned_tournaments": owned_tournaments,
