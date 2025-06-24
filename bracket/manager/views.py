@@ -392,6 +392,8 @@ def tournament_details_view(request, tournament_id):
                 tournament=tournament, is_knockout=False, winner__isnull=True
             ).exists()
 
+        user_team_ids = user_teams.values_list("id", flat=True)
+
         context = {
             "tournament": tournament,
             "is_owner": is_owner,
@@ -416,7 +418,7 @@ def tournament_details_view(request, tournament_id):
             "league_standings": league_standings,
             "user_team_ids": user_team_ids,
             "all_league_games_completed": all_league_games_completed if tournament.tournament_mode == "league" else False,
-
+            "user_teams_ids": user_team_ids
         }
 
         return render(request, "manager/tournament-details.html", context)

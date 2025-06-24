@@ -269,9 +269,7 @@
                     <tr>
                         <th>Team Name</th>
                         <th>Owner</th>
-                        {% if is_owner %}
                         <th>Actions</th>
-                        {% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -281,40 +279,50 @@
                             <a href="{% url 'player:team' tournament_team.team.id %}" class="team-link">{{ tournament_team.team.name }}</a>
                         </td>
                         <td>{{ tournament_team.team.owner.user.username }}</td>
-                        {% if is_owner %}
                         <td>
-                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
-                                data-bs-target="#removeTeamModal{{ tournament_team.id }}">
-                                <i class="fas fa-trash"></i> Remove
-                            </button>
+                            {% if is_owner or tournament_team.team.id in user_teams_ids %}
+                                {% if is_owner %}
+                                <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                    data-bs-target="#removeTeamModal{{ tournament_team.id }}">
+                                    <i class="fas fa-trash"></i> Remove
+                                </button>
 
-                            <!-- Remove Team Modal -->
-                            <div class="modal fade" id="removeTeamModal{{ tournament_team.id }}" tabindex="-1"
-                                aria-labelledby="removeTeamModal{{ tournament_team.id }}Label" aria-hidden="true">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title" id="removeTeamModal{{ tournament_team.id }}Label">
-                                                Remove Team
-                                            </h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <p>Are you sure you want to remove <strong>{{ tournament_team.team.name }}</strong> from this tournament?</p>
-                                            <p class="text-danger">This action cannot be undone!</p>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                            <form method="post" action="{% url 'manager:remove-team' tournament.id tournament_team.id %}">
-                                                {% csrf_token %}
-                                                <button type="submit" class="btn btn-danger">Remove Team</button>
-                                            </form>
+                                <!-- Remove Team Modal -->
+                                <div class="modal fade" id="removeTeamModal{{ tournament_team.id }}" tabindex="-1"
+                                    aria-labelledby="removeTeamModal{{ tournament_team.id }}Label" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="removeTeamModal{{ tournament_team.id }}Label">
+                                                    Remove Team
+                                                </h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Are you sure you want to remove <strong>{{ tournament_team.team.name }}</strong> from this tournament?</p>
+                                                <p class="text-danger">This action cannot be undone!</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <form method="post" action="{% url 'manager:remove-team' tournament.id tournament_team.id %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-danger">Remove Team</button>
+                                                </form>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                                {% endif %}
+
+                                {% if tournament_team.team.id in user_teams_ids %} 
+                                <a href ="{% url 'player:team_composition' tournament_team.team.id %}" class="btn btn-sm btn-outline-primary">Manage</a>
+                                {% endif %}
+                            
+                            {% else %}
+                            <span class="text-muted">No actions available</span>
+                            {% endif %}
                         </td>
-                        {% endif %}
+
                     </tr>
                     {% endfor %}
                 </tbody>

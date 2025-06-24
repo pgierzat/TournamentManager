@@ -11491,9 +11491,10 @@ body {
 }
 
 .status-indicator {
+  padding: 5px;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: 5%;
   margin-right: 5px;
 }
 
