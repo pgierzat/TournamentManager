@@ -76,7 +76,7 @@ if [ "$RELOAD" = true ]; then
     echo -e "${RED}⚠️  No ${DUMP_FILE} found — skipping loaddata.${NC}"
   fi
 
-  docker exec -i bracket_db_1 psql -U admin -d bracketDB < ./core/sql/calc_aggregations.sql
+  docker exec -i bracket-db-1 psql -U admin -d bracketDB < ./core/sql/calc_aggregation.sql
 else
   echo -e "${YELLOW}📦 Skipping migrations and loaddata (no --reload). Starting containers...${NC}"
   docker-compose up -d
