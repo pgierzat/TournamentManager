@@ -161,7 +161,7 @@ BEGIN
         current_game_id := NEW."idGame";
         
         -- Get tournament team IDs from the game
-        SELECT tt1."idTeam", tt2."idTeam" 
+        SELECT tt1."idTournamentTeam", tt2."idTournamentTeam" 
         INTO tournament_team1_id, tournament_team2_id
         FROM tournament_teams tt1, tournament_teams tt2
         WHERE tt1."idTournamentTeam" = NEW."idTeam1" 
@@ -230,7 +230,7 @@ BEGIN
         current_game_id := NEW."idGame";
         
         -- Get tournament team IDs from the game
-        SELECT tt1."idTeam", tt2."idTeam" 
+        SELECT tt1."idTournamentTeam", tt2."idTournamentTeam" 
         INTO tournament_team1_id, tournament_team2_id
         FROM tournament_teams tt1, tournament_teams tt2
         WHERE tt1."idTournamentTeam" = NEW."idTeam1" 
@@ -332,7 +332,7 @@ BEGIN
         current_game_id := OLD."idGame";
         
         -- Get tournament team IDs from the game
-        SELECT tt1."idTeam", tt2."idTeam" 
+        SELECT tt1."idTournamentTeam", tt2."idTournamentTeam" 
         INTO tournament_team1_id, tournament_team2_id
         FROM tournament_teams tt1, tournament_teams tt2
         WHERE tt1."idTournamentTeam" = OLD."idTeam1" 
