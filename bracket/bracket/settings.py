@@ -146,12 +146,9 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 LOGIN_URL = "/login/"
 
 
-<<<<<<< bracket/bracket/settings.py
 CELERY_BROKER_URL = "redis://localhost:6379/0"
 
-=======
 
 INSTALLED_APPS += ['debug_toolbar']
 MIDDLEWARE = ['debug_toolbar.middleware.DebugToolbarMiddleware'] + MIDDLEWARE
 INTERNAL_IPS = ['127.0.0.1']
->>>>>>> bracket/bracket/settings.py
