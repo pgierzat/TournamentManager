@@ -15,12 +15,10 @@ def update_tournament_statuses():
 
         if t.end_date and today > t.end_date:
             new_status = "completed"
-        elif t.start_date and t.end_date and t.start_date <= today <= t.end_date:
+        elif t.start_date and t.end_date and t.start_date <= today <= t.end_date and t.status != "completed":
             new_status = "ongoing"
         elif t.start_date and today < t.start_date:
-            if t.registration_deadline and today <= t.registration_deadline:
-                new_status = "registration"
-            else:
+            if t.registration_deadline and today >= t.registration_deadline and t.status not in ["ongoing", "completed"]:
                 new_status = "scheduled"
 
         if new_status != t.status:

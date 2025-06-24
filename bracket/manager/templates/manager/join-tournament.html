@@ -88,11 +88,11 @@
                             {% endif %}
                         </td>
                         <td>
-                            {{ tournament.tournamentteam_set.count }}/{{ tournament.size }}
+                            {{ tournament.tournamentteam_set|length }}/{{ tournament.size }}
                             <div class="progress" style="height: 5px;">
                                 <div class="progress-bar" role="progressbar"
-                                     style="width: {% if tournament.size > 0 %}{% widthratio tournament.tournamentteam_set.count tournament.size 100 %}{% else %}0{% endif %}%;"
-                                     aria-valuenow="{{ tournament.tournamentteam_set.count }}"
+                                     style="width: {% if tournament.size > 0 %}{% widthratio tournament.tournamentteam_set|length tournament.size 100 %}{% else %}0{% endif %}%;"
+                                     aria-valuenow="{{ tournament.tournamentteam_set|length }}"
                                      aria-valuemin="0"
                                      aria-valuemax="{{ tournament.size }}">
                                 </div>
@@ -201,7 +201,7 @@
                                     <li
                                         class="list-group-item d-flex justify-content-between align-items-center">
                                         Registered Teams
-                                        <span class="badge bg-success rounded-pill">{{ tournament.registered_teams.count }}</span>
+                                        <span class="badge bg-success rounded-pill">{{ tournament.registered_teams|length }}</span>
                                     </li>
                                 </ul>
                             </div>
