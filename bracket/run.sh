@@ -1,30 +1,48 @@
 #!/bin/bash
-
 set -e
 
-echo "🧱 Uruchamiam bazę danych PostgreSQL w kontenerze..."
-docker-compose up -d
+DUMP_FILE="data.json"
 
-echo "⏳ Czekam 5 sekund, aż baza się uruchomi..."
-sleep 5
+# Parse command line arguments
+RELOAD=false
+for arg in "$@"; do
+  case $arg in
+    -r|--reload)
+      RELOAD=true
+      shift
+      ;;
+    *)
+      # Unknown option
+      ;;
+  esac
+done
 
-poetry install
+if [ "$RELOAD" = true ]; then
+  echo "🔄 Flaga --reload wykryta: wymuszam pełne setup..."
+  docker-compose up -d
 
-# Migracje (na wszelki wypadek)
-poetry run python manage.py migrate
+  echo "⏳ Czekam 5 sekund, aż baza się uruchomi..."
+  sleep 5
 
-# Załaduj dane, jeśli istnieją
-if [ -f data.json ]; then
-  echo "📥 Ładowanie danych z data.json..."
-  poetry run python manage.py loaddata data.json
+  poetry install
+  poetry run python manage.py migrate
+
+  if [ -f "$DUMP_FILE" ]; then
+    echo "📥 Ładowanie danych z $DUMP_FILE..."
+    poetry run python manage.py loaddata "$DUMP_FILE"
+  else
+    echo "⚠️  Brak pliku $DUMP_FILE — pomijam loaddata"
+  fi
 else
-  echo "⚠️  Plik data.json nie istnieje — pomijam loaddata"
+  echo "📦 Dane pgdata istnieją — pomijam migracje i loaddata"
+  docker-compose up -d
+  sleep 5
 fi
 
 # Cleanup po Ctrl+C
 function cleanup {
   echo -e "\n🧪 Zrzut danych do data.json..."
-  poetry run python manage.py dumpdata > data.json
+  poetry run python manage.py dumpdata > $DUMP_FILE
 
   echo "🧹 Wyłączam i czyszczę kontener PostgreSQL..."
   docker-compose down

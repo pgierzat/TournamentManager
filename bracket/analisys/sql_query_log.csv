@@ -1,0 +1,57 @@
+Query,Calls,Total Time (ms),Avg Time (ms),Rows,Shared Hit,Shared Read
+"SELECT 
+  CASE 
+    WHEN c.relispartition THEN $1
+    WHEN c.relkind IN ($2, $3) THEN $4
+    ELSE $5
+  END,
+  obj_description(c.oid, $6)
+FROM pg_catalog.pg_class c
+LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ($7, $8, $9, $10, $11);",12,18.92,1.58,348,69.0,0.0
+"UPDATE ""auth_permission""
+SET ""name"" = $1,
+    ""content_type_id"" = $2,
+    ""codename"" = $3
+WHERE ""auth_permission"".""id"" = $4;",276,15.89,0.06,276,,
+"UPDATE ""django_admin_log""
+SET ""action_time"" = $1::timestamptz,
+    ""user_id"" = $2,
+    ""content_type_id"" = $3,
+    ""object_id"" = $4,
+    ""object_repr"" = $5,
+    ""action_flag"" = $6,
+    ""change_message"" = $7
+WHERE ""django_admin_log"".""id"" = $8;",204,11.62,0.06,204,,
+"SELECT set_config($1, $2, $3);",12,5.01,0.42,12,,
+"UPDATE ""team_state_games""
+SET ""idGame"" = $1,
+    ""idTeam"" = $2,
+    ""idTeamPlayer"" = $3,
+    ""status"" = $4
+WHERE ""team_state_games"".""idTeamStateGame"" = $5;",105,4.04,0.04,105,,
+"UPDATE ""django_session""
+SET ""session_data"" = $1,
+    ""expire_date"" = $2::timestamptz
+WHERE ""django_session"".""session_key"" = $3;",96,3.74,0.04,96,,
+"DECLARE ""_django_curs_131507613479232_sync_28"" NO SCROLL CURSOR WITH HOLD FOR 
+SELECT ""django_session"".""session_key"", 
+       ""django_session"".""session_data"", 
+       ""django_session"".""expire_date""
+FROM ""django_session""
+ORDER BY ""django_session"".""session_key"" ASC;",1,3.17,3.17,0,,
+"SELECT query, calls, 
+       round(total_exec_time::numeric, $1) AS total_time_ms, 
+       round(mean_exec_time::numeric, $2) AS avg_time_ms, 
+       rows, shared_blks_hit, shared_blks_read 
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT $3;",2,3.03,1.51,11,,
+"SELECT setval(pg_get_serial_sequence($1,$2), 
+              coalesce(max(""idFriend""), $3), 
+              max(""idFriend"") IS NOT NULL)
+FROM ""friends"";",3,2.26,0.75,3,,
+"UPDATE ""django_content_type""
+SET ""app_label"" = $1,
+    ""model"" = $2
+WHERE ""django_content_type"".""id"" = $3;",69,2.17,0.03,69,,

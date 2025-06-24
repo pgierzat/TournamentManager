@@ -6,9 +6,11 @@ from django.contrib.auth.models import User
 from core.models import Player, Account, Game
 from core.models import FriendInvitation, Friend, TeamStateGame, Discipline, Team, TeamPlayer, Statistic
 from django.db.models import Q
+from django.db import connection
 from core.services import game_result_for_team_player
 from django.core.serializers.json import DjangoJSONEncoder
 import json
+from collections import defaultdict
 
 
 def index(request):
@@ -99,7 +101,7 @@ def profile_view(request, user_id=None):
             return redirect("core:index")
 
     try:
-        account = Account.objects.get(user=profile_user)
+        account = Account.objects.select_related('player').get(user=profile_user)
         player = account.player
     except (Account.DoesNotExist, Player.DoesNotExist):
         messages.error(request, "User profile not set up properly")
@@ -117,93 +119,117 @@ def profile_view(request, user_id=None):
             pass
 
     # Teams
-    player_teams = TeamPlayer.objects.filter(
-        player=player
-    ).order_by("-date_joined")
-
-    # Statistics
-    games_played = TeamStateGame.objects.filter(
+    player_teams = list(
+        TeamPlayer.objects.filter(
+            player=player
+        ).order_by("-date_joined")
+    )
+    # Get game results and basic stats (keep this for last games and win/loss calculation)
+    games_played = TeamStateGame.objects.select_related(
+        "tournament_team",
+        "game__tournament__discipline",
+        "team_player__team",
+        "game__team1__team",
+        "game__team1__team",
+        "game__team2__team"
+    ).filter(
         team_player__player=player
     ).order_by('-game__date')
 
-    wins = 0
-    draws = 0
-    losses = 0
-    # Tournament is counted as played when first match was played
     tournaments_played = set()
     played_disciplines = dict()
     last_games = []
     first_three = 3
-    disciplines_stats = {}
-    for game in games_played:
-        result = game_result_for_team_player(game.game, game.team_player)
-        discipline = game.game.tournament.discipline.name
 
-        # Add discipline if not in stats yet
-        if discipline not in disciplines_stats.keys():
-            disciplines_stats[discipline] = {
-                "games": 0,
-                "wins": 0,
-                "draws": 0,
-                "losses": 0,
-                "stats": {}
-            }
+    disciplines_basic_stats = defaultdict(lambda: {"games": 0, "wins": 0, "draws": 0, "losses": 0})
+    wins = draws = losses = 0
 
-        disciplines_stats[discipline]["games"] += 1
+    for game_state in games_played:
+        game = game_state.game
+        team_player = game_state.team_player
+        discipline = game.tournament.discipline.name
 
-        # Add wins, draws and losses    
+        # Assumes game_result_for_team_player is still required
+        result = game_result_for_team_player(game, team_player)
+
+        # Update overall and discipline-specific stats
+        disciplines_basic_stats[discipline]["games"] += 1
+
         if result == 1:
             wins += 1
-            disciplines_stats[discipline]["wins"] += 1
+            disciplines_basic_stats[discipline]["wins"] += 1
         elif result == 0:
             draws += 1
-            disciplines_stats[discipline]["draws"] += 1
+            disciplines_basic_stats[discipline]["draws"] += 1
         else:
             losses += 1
-            disciplines_stats[discipline]["losses"] += 1
-
+            disciplines_basic_stats[discipline]["losses"] += 1
         # Add tournament id to tournaments set
-        tournaments_played.add(game.game.tournament.id)
+        tournaments_played.add(game.tournament.id)
 
-        # Consider optymalization, move discipline to game
-        played_disciplines[game.game.tournament.discipline.name] = played_disciplines.get(game.game.tournament.discipline.name, 0) + 1       
+        # Consider optimization, move discipline to game
+        played_disciplines[discipline] = played_disciplines.get(discipline, 0) + 1       
 
         if first_three:
-            result = str(game.game.result["result"][0]) + ":" + str(game.game.result["result"][1])
+            if game.result and "result" in game.result:
+                result_str = f"{game.result['result'][0]}:{game.result['result'][1]}"
+            else:
+                result_str = "N/A"
+
             last_games.append({
-                "date": game.game.date,
-                "team1": game.game.team1.team.name,
-                "team2": game.game.team2.team.name,
-                "result": result,
-                "home_game": game.game.team1.id == game.tournament_team.id,
-                "discipline": game.game.tournament.discipline.name
+                "date": game.date,
+                "team1": game.team1.team.name,
+                "team2": game.team2.team.name,
+                "result": result_str,
+                "home_game": game.team1.id == game_state.tournament_team.id,
+                "discipline": discipline
             })
 
             first_three -= 1
 
-    # Statistics
-    statistics = Statistic.objects.filter(
-        team_player__player=player,
-    ).all()
-
-    for stat in statistics:
-        discipline = stat.statistic_type.discipline.name
-        stat_name = stat.statistic_type.name
-        disciplines_stats[discipline]["stats"][stat_name] = disciplines_stats[discipline]["stats"].get(stat_name, 0) + stat.value
-    # Stats per game
+    # Get aggregated statistics from the optimization table using raw SQL
+    disciplines_stats = {}
     disciplines_stats_per_game = {}
-    for discipline in disciplines_stats.keys():
-        disciplines_stats_per_game[discipline] = {}
-        for stat in disciplines_stats[discipline]["stats"]:
-            total_stat_value = disciplines_stats[discipline]["stats"][stat]
-            no_discipline_games = disciplines_stats[discipline]["games"]
-            disciplines_stats_per_game[discipline][stat] = f"{total_stat_value / no_discipline_games:.2f}"
+    
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT 
+                d."name" as discipline_name,
+                st."name" as statistic_name,
+                pds."total_value",
+                pds."games_played"
+            FROM player_discipline_stats pds
+            JOIN disciplines d ON d."idDiscipline" = pds."discipline_id"
+            JOIN statistic_types st ON st."idStatisticType" = pds."statistic_type_id"
+            WHERE pds."player_id" = %s
+            ORDER BY d."name", st."name"
+        """, [player.id])
+        
+        for row in cursor.fetchall():
+            discipline_name, statistic_name, total_value, games_played = row
+            
+            # Initialize discipline stats if not exists
+            if discipline_name not in disciplines_stats:
+                disciplines_stats[discipline_name] = {
+                    "games": disciplines_basic_stats.get(discipline_name, {}).get("games", 0),
+                    "wins": disciplines_basic_stats.get(discipline_name, {}).get("wins", 0),
+                    "draws": disciplines_basic_stats.get(discipline_name, {}).get("draws", 0),
+                    "losses": disciplines_basic_stats.get(discipline_name, {}).get("losses", 0),
+                    "stats": {}
+                }
+                disciplines_stats_per_game[discipline_name] = {}
+            
+            # Add the statistic
+            disciplines_stats[discipline_name]["stats"][statistic_name] = total_value
+            
+            # Calculate per-game average
+            if games_played > 0:
+                disciplines_stats_per_game[discipline_name][statistic_name] = f"{total_value / games_played:.2f}"
+            else:
+                disciplines_stats_per_game[discipline_name][statistic_name] = "0.00"
 
-    print(disciplines_stats)
-    print(disciplines_stats_per_game)
     # Sorting disciplines starting from most played
     played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
-
 
     winrate_chart_data = [
         {'label': 'Wins', 'value': wins, 'color': 'green'},
@@ -211,29 +237,26 @@ def profile_view(request, user_id=None):
         {'label': 'Draws', 'value': draws, 'color': 'yellow'}
     ]
 
-
-
     context = {
         "profile_user": profile_user,
         "account": account,
         "player": player,
         "is_own_profile": is_own_profile,
         "is_friend": is_friend,
-        "games": len(games_played),
+        "games": games_played,
         "wins": wins,
         "draws": draws,
         "losses": losses,
         "tournaments": len(tournaments_played),
         "disciplines": played_disciplines,
         "last_games": last_games,
-        "teams": player_teams,
+        "teams": list(player_teams),
         "winrate_chart_data": json.dumps(winrate_chart_data, cls=DjangoJSONEncoder),
         "disciplines_stats": disciplines_stats,
         "disciplines_stats_per_game": disciplines_stats_per_game        
     }
 
     return render(request, "core/profile.html", context)
-
 
 @login_required(login_url='core:login')
 def friends_view(request):
@@ -245,7 +268,7 @@ def friends_view(request):
     search_results = []
 
     try:
-        current_account = Account.objects.get(user=current_user)
+        current_account = Account.objects.select_related('user').get(user=current_user)
     except Account.DoesNotExist:
         messages.error(request, "You don't have an account set up properly")
         return redirect("core:index")
@@ -328,7 +351,7 @@ def friends_view(request):
                     messages.error(request, f"Error rejecting friend request: {str(e)}")
 
     try:
-        friends = Friend.objects.filter(
+        friends = Friend.objects.select_related('friend1__user', 'friend2__user').filter(
             Q(friend1=current_account) | Q(friend2=current_account)
         )
 
@@ -343,7 +366,9 @@ def friends_view(request):
         print(f"Error retrieving friends: {e}")
 
     try:
-        pending_invitations = FriendInvitation.objects.filter(
+        pending_invitations = FriendInvitation.objects.select_related(
+            'invited__user', 'inviting__user'
+        ).filter(
             invited=current_account, status="pending"
         )
     except Exception as e:

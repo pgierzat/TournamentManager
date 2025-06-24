@@ -79,7 +79,7 @@ def join_team_view(request):
         if search_query == "":
             ids = list(Team.objects.values_list('id', flat=True))
             random_team_ids = random.sample(ids, min(10, len(ids)))
-            matching_teams = Team.objects.filter(
+            matching_teams = Team.objects.select_related('owner__user').filter(
                 id__in = random_team_ids
             ).exclude(
                 id__in=user_teams
@@ -87,7 +87,7 @@ def join_team_view(request):
             
         else:
             # Search for teams
-            matching_teams = Team.objects.filter(
+            matching_teams = Team.objects.select_related('owner__user').filter(
                 Q(name__icontains=search_query) | 
                 Q(owner__user__username__icontains=search_query)
             ).exclude(
@@ -95,24 +95,22 @@ def join_team_view(request):
             ).distinct()[:10]
             
 
+        pending_team_ids = set(
+            JoinTeamRequest.objects.filter(
+                player=user_player,
+                team__in=matching_teams,
+                status="pending"
+            ).values_list("team_id", flat=True)
+        )
+
+
         for team in matching_teams:
-            #Finding pending requests 
-            try:
-                user_pending_requests = JoinTeamRequest.objects.filter(
-                    player=user_player, team=team, status="pending"
-                ).exists()
-                print("user pedning status ", user_pending_requests)
-                status = "pending" if user_pending_requests else "available"
-                print("status ", status)
-           
-                search_results.append({
-                    "team": team,
-                    "owner": team.owner.user,
-                    "status": status
-                })
-                print('team ', team.name, team.owner.user.username, status)
-            except Account.DoesNotExist:
-                pass
+            status = "pending" if team.id in pending_team_ids else "available"
+            search_results.append({
+                "team": team,
+                "owner": team.owner.user,  # already fetched
+                "status": status,
+            })
 
     except Exception as e:
         messages.error(request, f"Error searching for teams: {e}")
