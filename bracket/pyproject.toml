@@ -10,6 +10,10 @@ exclude = ["*.pdf", "*.png", "*.md"]
 python = "^3.10"
 django = "^5.2.3"
 psycopg = {extras = ["binary"], version = "^3.2.9"}
+celery = "^5.5.3"
+django-celery-beat = "^2.8.1"
+redis = "^6.2.0"
+flower = "^2.0.1"
 
 
 [tool.poetry.group.test.dependencies]

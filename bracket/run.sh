@@ -1,10 +1,16 @@
 #!/bin/bash
 set -e
 
-DUMP_FILE="data.json"
+# Define colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
 
-# Parse command line arguments
+DUMP_FILE="data.json"
 RELOAD=false
+
+# Parse command-line arguments
 for arg in "$@"; do
   case $arg in
     -r|--reload)
@@ -12,47 +18,76 @@ for arg in "$@"; do
       shift
       ;;
     *)
-      # Unknown option
       ;;
   esac
 done
 
+# Check for .env file
+if [ ! -f ".env" ]; then
+  echo -e "${YELLOW}Warning: .env file not found. Creating a default one...${NC}"
+  cat > .env <<EOL
+# Database
+POSTGRES_USER=admin
+POSTGRES_PASSWORD=admin
+POSTGRES_DB=bracketDB
+
+# Celery
+CELERY_BROKER_URL=redis://redis:6379/0
+EOL
+  echo -e "${GREEN}Default .env file created. Please review and edit it before production use.${NC}"
+fi
+
+# Fix permissions for volumes
+echo -e "${YELLOW}Setting up directory permissions...${NC}"
+mkdir -p ./pgdata ./redis_data
+chmod -R 755 ./pgdata ./redis_data
+
+# Cleanup on Ctrl+C
+function cleanup {
+  echo -e "\n🧪 Dumping data to ${DUMP_FILE}..."
+  docker-compose exec web poetry run python manage.py dumpdata > "$DUMP_FILE"
+
+  echo -e "🧹 Stopping and removing containers..."
+  docker-compose down
+
+  echo -e "${GREEN}✅ Done.${NC}"
+  exit 0
+}
+trap cleanup SIGINT
+
+# Full reload: reset everything
 if [ "$RELOAD" = true ]; then
-  echo "🔄 Flaga --reload wykryta: wymuszam pełne setup..."
-  docker-compose up -d
+  echo -e "${YELLOW}🔄 --reload flag detected: performing full setup...${NC}"
+  docker-compose down
 
-  echo "⏳ Czekam 5 sekund, aż baza się uruchomi..."
-  sleep 5
+  echo -e "${YELLOW}🚀 Starting containers...${NC}"
+  docker-compose up --build -d
 
-  poetry install
-  poetry run python manage.py migrate
+  echo -e "${YELLOW}⏳ Waiting for services to be ready...${NC}"
+  sleep 5  # ensure DB is really ready — optional, since healthcheck exists
+
+  echo -e "${YELLOW}📂 Applying migrations...${NC}"
+  docker-compose exec web poetry run python manage.py migrate
 
   if [ -f "$DUMP_FILE" ]; then
-    echo "📥 Ładowanie danych z $DUMP_FILE..."
-    poetry run python manage.py loaddata "$DUMP_FILE"
+    echo -e "${YELLOW}📥 Loading data from ${DUMP_FILE}...${NC}"
+    docker-compose exec web poetry run python manage.py loaddata "$DUMP_FILE"
   else
-    echo "⚠️  Brak pliku $DUMP_FILE — pomijam loaddata"
+    echo -e "${RED}⚠️  No ${DUMP_FILE} found — skipping loaddata.${NC}"
   fi
 else
-  echo "📦 Dane pgdata istnieją — pomijam migracje i loaddata"
+  echo -e "${YELLOW}📦 Skipping migrations and loaddata (no --reload). Starting containers...${NC}"
   docker-compose up -d
   sleep 5
 fi
 
-# Cleanup po Ctrl+C
-function cleanup {
-  echo -e "\n🧪 Zrzut danych do data.json..."
-  poetry run python manage.py dumpdata > $DUMP_FILE
+echo -e "${GREEN}Setup complete!${NC}"
+echo -e "Access your application at:"
+echo -e "  - Django: ${YELLOW}http://localhost:8000${NC}"
+echo -e "  - Admin: ${YELLOW}http://localhost:8000/admin${NC}"
+echo -e "  - Flower: ${YELLOW}http://localhost:5555${NC}"
 
-  echo "🧹 Wyłączam i czyszczę kontener PostgreSQL..."
-  docker-compose down
 
-  echo "✅ Zakończono."
-  exit 0
-}
-
-trap cleanup SIGINT
-
-# Uruchom Django
-echo "🚀 Uruchamiam serwer Django..."
-poetry run python manage.py runserver
+# Start Django server (logs stream for visibility)
+echo -e "${GREEN}🚀 Django server running — press Ctrl+C to dump data and stop containers.${NC}"
+docker-compose logs -f web

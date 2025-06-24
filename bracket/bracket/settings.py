@@ -26,7 +26,7 @@ SECRET_KEY = "django-insecure-$o@!j&ypow%+$mr4naeq1+bz6xxcu)cpt(9h2p8s7=34z1qr3z
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
+ALLOWED_HOSTS = ['0.0.0.0', 'localhost', '127.0.0.1', 'testserver']
 
 
 # Application definition
@@ -83,7 +83,7 @@ DATABASES = {
         'NAME': 'bracketDB',
         'USER': 'admin',
         'PASSWORD': 'admin',
-        'HOST': 'localhost',
+        'HOST': 'db',
         'PORT': '5432',
     }
 }
@@ -146,7 +146,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 LOGIN_URL = "/login/"
 
 
+<<<<<<< bracket/bracket/settings.py
+CELERY_BROKER_URL = "redis://localhost:6379/0"
+
+=======
 
 INSTALLED_APPS += ['debug_toolbar']
 MIDDLEWARE = ['debug_toolbar.middleware.DebugToolbarMiddleware'] + MIDDLEWARE
 INTERNAL_IPS = ['127.0.0.1']
+>>>>>>> bracket/bracket/settings.py
