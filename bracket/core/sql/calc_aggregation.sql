@@ -33,11 +33,11 @@ INSERT INTO player_discipline_game_stats (player_id, discipline_id, games_won, g
 WITH player_game_results AS (
     SELECT DISTINCT ON (tp."idPlayer", g."idGame")
         tp."idPlayer" AS player_id,
-        st."disciplines_idDiscipline" AS discipline_id,
+        tor."idDiscipline" AS discipline_id,
         CASE
             WHEN g.winner = 0 THEN 0
             WHEN g.winner = 1 AND tt1."teams_idTeam" = tp."idTeam" THEN 1
-            WHEN g.winner = 1 AND tt2."teams_idTeam" = tp."idTeam" THEN -1
+            WHEN g.winner = 1 AND tt2."teams_idTeam"    = tp."idTeam" THEN -1
             WHEN g.winner = 2 AND tt1."teams_idTeam" = tp."idTeam" THEN -1
             WHEN g.winner = 2 AND tt2."teams_idTeam" = tp."idTeam" THEN 1
             ELSE NULL
@@ -47,11 +47,7 @@ WITH player_game_results AS (
     JOIN tournament_teams tt2 ON tt2."idTournamentTeam" = g."idTeam2"
     JOIN team_state_games tsg ON tsg."idGame" = g."idGame"
     JOIN team_players tp ON tp."idTeamPlayer" = tsg."idTeamPlayer"
-    JOIN (
-        SELECT DISTINCT ON ("idGame", "idTeamPlayer") *
-        FROM statistics
-    ) s ON s."idTeamPlayer" = tsg."idTeamPlayer" AND s."idGame" = g."idGame"
-    JOIN statistic_types st ON st."idStatisticType" = s."idStatisticType"
+    JOIN tournaments tor ON tor."idTournament" = g."idTournament"
     WHERE g.winner IS NOT NULL
 )
 SELECT 
@@ -63,6 +59,4 @@ SELECT
 FROM player_game_results
 WHERE game_result IS NOT NULL
 GROUP BY player_id, discipline_id;
-
-
 
