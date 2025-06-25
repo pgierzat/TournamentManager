@@ -48,7 +48,7 @@ WITH player_game_results AS (
     JOIN team_state_games tsg ON tsg."idGame" = g."idGame"
     JOIN team_players tp ON tp."idTeamPlayer" = tsg."idTeamPlayer"
     JOIN tournaments tor ON tor."idTournament" = g."idTournament"
-    WHERE g.winner IS NOT NULL
+    WHERE g.winner IS NOT NULL and g.status = 'completed'
 )
 SELECT 
     player_id,
