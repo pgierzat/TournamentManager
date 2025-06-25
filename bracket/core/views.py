@@ -138,37 +138,74 @@ def profile_view(request, user_id=None):
 
     tournaments_played = set()
     played_disciplines = dict()
+    
     last_games = []
-    first_three = 3
+    first_three = 3 # TO DELETE
 
-    disciplines_basic_stats = defaultdict(lambda: {"games": 0, "wins": 0, "draws": 0, "losses": 0})
-    wins = draws = losses = 0
+
+    user_disciplines_names = set()
+    wins = losses = draws = num_games = 0
+
+
+    with connection.cursor() as cursor:
+        query = """
+        SELECT 
+            d.name as discipline_name,
+            pdgs.games_won,
+            pdgs.games_lost,
+            pdgs.games_drawn
+        FROM player_discipline_game_stats pdgs
+        JOIN disciplines d ON d."idDiscipline" = pdgs.discipline_id
+        WHERE pdgs.player_id = %s
+        ORDER BY d.name
+        """
+    
+        cursor.execute(query, (player.id,))
+        results = cursor.fetchall()
+    
+
+
+        # Build the disciplines_stats dictionary
+        disciplines_stats = {}
+        
+        for row in results:
+            discipline_name = row[0]  # or row['discipline_name'] if using RealDictCursor
+            games_won = row[1]        # or row['games_won']
+            games_lost = row[2]       # or row['games_lost']
+            games_drawn = row[3]      # or row['games_drawn']
+            
+            # Calculate total games
+            total_games = games_won + games_lost + games_drawn
+            
+            wins += games_won
+            draws += games_drawn
+            losses += games_lost
+            num_games += total_games
+
+
+            played_disciplines[discipline_name] = played_disciplines.get(discipline_name, 0) + total_games
+
+
+            disciplines_stats[discipline_name] = {
+                "games": total_games,
+                "wins": games_won,
+                "draws": games_drawn,
+                "losses": games_lost,
+                "stats": {}  # You can populate this with additional stats if needed
+            }
+
+        
+        
+
 
     for game_state in games_played:
         game = game_state.game
         team_player = game_state.team_player
         discipline = game.tournament.discipline.name
 
-        # Assumes game_result_for_team_player is still required
-        result = game_result_for_team_player(game, team_player)
-
-        # Update overall and discipline-specific stats
-        disciplines_basic_stats[discipline]["games"] += 1
-
-        if result == 1:
-            wins += 1
-            disciplines_basic_stats[discipline]["wins"] += 1
-        elif result == 0:
-            draws += 1
-            disciplines_basic_stats[discipline]["draws"] += 1
-        else:
-            losses += 1
-            disciplines_basic_stats[discipline]["losses"] += 1
-        # Add tournament id to tournaments set
         tournaments_played.add(game.tournament.id)
 
         # Consider optimization, move discipline to game
-        played_disciplines[discipline] = played_disciplines.get(discipline, 0) + 1       
 
         if first_three:
             if game.result and "result" in game.result:
@@ -188,8 +225,7 @@ def profile_view(request, user_id=None):
             first_three -= 1
 
     # Get aggregated statistics from the optimization table using raw SQL
-    disciplines_stats = {}
-    disciplines_stats_per_game = {}
+    disciplines_stats_per_game = {discipine:{} for discipine in played_disciplines}
     
     with connection.cursor() as cursor:
         cursor.execute("""
@@ -206,28 +242,18 @@ def profile_view(request, user_id=None):
         """, [player.id])
         
         for row in cursor.fetchall():
-            discipline_name, statistic_name, total_value, games_played = row
+            discipline_name, statistic_name, total_value, num_games_played = row
             
             # Initialize discipline stats if not exists
-            if discipline_name not in disciplines_stats:
-                disciplines_stats[discipline_name] = {
-                    "games": disciplines_basic_stats.get(discipline_name, {}).get("games", 0),
-                    "wins": disciplines_basic_stats.get(discipline_name, {}).get("wins", 0),
-                    "draws": disciplines_basic_stats.get(discipline_name, {}).get("draws", 0),
-                    "losses": disciplines_basic_stats.get(discipline_name, {}).get("losses", 0),
-                    "stats": {}
-                }
-                disciplines_stats_per_game[discipline_name] = {}
-            
-            # Add the statistic
             disciplines_stats[discipline_name]["stats"][statistic_name] = total_value
-            
+
+
             # Calculate per-game average
-            if games_played > 0:
-                disciplines_stats_per_game[discipline_name][statistic_name] = f"{total_value / games_played:.2f}"
+            if num_games_played > 0:
+                disciplines_stats_per_game[discipline_name][statistic_name] = f"{total_value / num_games_played:.2f}"
             else:
                 disciplines_stats_per_game[discipline_name][statistic_name] = "0.00"
-
+            
     # Sorting disciplines starting from most played
     played_disciplines = dict(reversed(sorted(played_disciplines.items(), key=lambda item: item[1])))
 
@@ -243,7 +269,7 @@ def profile_view(request, user_id=None):
         "player": player,
         "is_own_profile": is_own_profile,
         "is_friend": is_friend,
-        "games": games_played,
+        "games": num_games,
         "wins": wins,
         "draws": draws,
         "losses": losses,
