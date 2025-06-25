@@ -125,25 +125,50 @@ def profile_view(request, user_id=None):
         ).order_by("-date_joined")
     )
     # Get game results and basic stats (keep this for last games and win/loss calculation)
+
+#    tournaments_played = set()
+    played_disciplines = dict()
+
+    tournament_ids = TeamStateGame.objects.filter(
+    team_player__player=player
+    ).values_list(
+        'game__tournament_id', flat=True
+    ).distinct()
+   
+
+    last_games = []
+
+
     games_played = TeamStateGame.objects.select_related(
         "tournament_team",
         "game__tournament__discipline",
         "team_player__team",
         "game__team1__team",
-        "game__team1__team",
         "game__team2__team"
     ).filter(
         team_player__player=player
-    ).order_by('-game__date')
+    ).order_by('-game__date')[:3]
 
-    tournaments_played = set()
-    played_disciplines = dict()
-    
     last_games = []
-    first_three = 3 # TO DELETE
+
+    for game_state in games_played:
+        game = game_state.game
+        discipline = game.tournament.discipline.name
+
+        result = game.result.get("result") if game.result else None
+        result_str = f"{result[0]}:{result[1]}" if result else "N/A"
+
+        last_games.append({
+            "date": game.date,
+            "team1": game.team1.team.name,
+            "team2": game.team2.team.name,
+            "result": result_str,
+            "home_game": game.team1.id == game_state.tournament_team.id,
+            "discipline": discipline
+        })
 
 
-    user_disciplines_names = set()
+
     wins = losses = draws = num_games = 0
 
 
@@ -169,10 +194,10 @@ def profile_view(request, user_id=None):
         disciplines_stats = {}
         
         for row in results:
-            discipline_name = row[0]  # or row['discipline_name'] if using RealDictCursor
-            games_won = row[1]        # or row['games_won']
-            games_lost = row[2]       # or row['games_lost']
-            games_drawn = row[3]      # or row['games_drawn']
+            discipline_name = row[0]  
+            games_won = row[1]        
+            games_lost = row[2]       
+            games_drawn = row[3]      
             
             # Calculate total games
             total_games = games_won + games_lost + games_drawn
@@ -195,35 +220,7 @@ def profile_view(request, user_id=None):
             }
 
         
-        
-
-
-    for game_state in games_played:
-        game = game_state.game
-        team_player = game_state.team_player
-        discipline = game.tournament.discipline.name
-
-        tournaments_played.add(game.tournament.id)
-
-        # Consider optimization, move discipline to game
-
-        if first_three:
-            if game.result and "result" in game.result:
-                result_str = f"{game.result['result'][0]}:{game.result['result'][1]}"
-            else:
-                result_str = "N/A"
-
-            last_games.append({
-                "date": game.date,
-                "team1": game.team1.team.name,
-                "team2": game.team2.team.name,
-                "result": result_str,
-                "home_game": game.team1.id == game_state.tournament_team.id,
-                "discipline": discipline
-            })
-
-            first_three -= 1
-
+     
     # Get aggregated statistics from the optimization table using raw SQL
     disciplines_stats_per_game = {discipine:{} for discipine in played_disciplines}
     
@@ -273,7 +270,7 @@ def profile_view(request, user_id=None):
         "wins": wins,
         "draws": draws,
         "losses": losses,
-        "tournaments": len(tournaments_played),
+        "tournaments": tournament_ids.count(),
         "disciplines": played_disciplines,
         "last_games": last_games,
         "teams": list(player_teams),
@@ -283,6 +280,8 @@ def profile_view(request, user_id=None):
     }
 
     return render(request, "core/profile.html", context)
+
+
 
 @login_required(login_url='core:login')
 def friends_view(request):
