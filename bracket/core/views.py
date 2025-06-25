@@ -247,7 +247,8 @@ def profile_view(request, user_id=None):
 
             # Calculate per-game average
             if num_games_played > 0:
-                disciplines_stats_per_game[discipline_name][statistic_name] = f"{total_value / num_games_played:.2f}"
+                # here the statistics are from non completed matches too ;(
+                disciplines_stats_per_game[discipline_name][statistic_name] = f"{total_value / (disciplines_stats.get(discipline_name).get('games')):.2f}"
             else:
                 disciplines_stats_per_game[discipline_name][statistic_name] = "0.00"
             
