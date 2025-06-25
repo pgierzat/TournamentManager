@@ -31,25 +31,28 @@ GROUP BY
 -- Insert initial data for all players with their win/loss/draw counts per discipline
 INSERT INTO player_discipline_game_stats (player_id, discipline_id, games_won, games_lost, games_drawn)
 WITH player_game_results AS (
-    SELECT 
-        tp."idPlayer" as player_id,
-        st."disciplines_idDiscipline" as discipline_id,
+    SELECT DISTINCT ON (tp."idPlayer", g."idGame")
+        tp."idPlayer" AS player_id,
+        st."disciplines_idDiscipline" AS discipline_id,
         CASE
-            WHEN g.winner = 0 THEN 0  -- Draw
-            WHEN g.winner = 1 AND tt1."teams_idTeam" = tp."idTeam" THEN 1   -- Team1 won, player on team1
-            WHEN g.winner = 1 AND tt2."teams_idTeam" = tp."idTeam" THEN -1 -- Team1 won, player on team2
-            WHEN g.winner = 2 AND tt1."teams_idTeam" = tp."idTeam" THEN -1 -- Team2 won, player on team1
-            WHEN g.winner = 2 AND tt2."teams_idTeam" = tp."idTeam" THEN 1  -- Team2 won, player on team2
+            WHEN g.winner = 0 THEN 0
+            WHEN g.winner = 1 AND tt1."teams_idTeam" = tp."idTeam" THEN 1
+            WHEN g.winner = 1 AND tt2."teams_idTeam" = tp."idTeam" THEN -1
+            WHEN g.winner = 2 AND tt1."teams_idTeam" = tp."idTeam" THEN -1
+            WHEN g.winner = 2 AND tt2."teams_idTeam" = tp."idTeam" THEN 1
             ELSE NULL
-        END as game_result
+        END AS game_result
     FROM games g
     JOIN tournament_teams tt1 ON tt1."idTournamentTeam" = g."idTeam1"
     JOIN tournament_teams tt2 ON tt2."idTournamentTeam" = g."idTeam2"
     JOIN team_state_games tsg ON tsg."idGame" = g."idGame"
     JOIN team_players tp ON tp."idTeamPlayer" = tsg."idTeamPlayer"
-    JOIN statistics s ON s."idTeamPlayer" = tsg."idTeamPlayer" AND s."idGame" = g."idGame"
+    JOIN (
+        SELECT DISTINCT ON ("idGame", "idTeamPlayer") *
+        FROM statistics
+    ) s ON s."idTeamPlayer" = tsg."idTeamPlayer" AND s."idGame" = g."idGame"
     JOIN statistic_types st ON st."idStatisticType" = s."idStatisticType"
-    WHERE g.winner IS NOT NULL AND g.status = 'completed'
+    WHERE g.winner IS NOT NULL
 )
 SELECT 
     player_id,
@@ -60,3 +63,6 @@ SELECT
 FROM player_game_results
 WHERE game_result IS NOT NULL
 GROUP BY player_id, discipline_id;
+
+
+
